@@ -72,6 +72,9 @@ export default function SkillsCorridor({ tour, reduced }) {
         </div>
       </motion.div>
     </motion.div>
+    <motion.h2 className="mobile-corridor-title" style={{opacity:corridorVisibility}}>
+      The Upper Castle Corridor
+    </motion.h2>
     <PotionClassroom tour={tour} reduced={reduced}/>
   </motion.div>
 }

@@ -1,9 +1,9 @@
 ﻿'use client'
 
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import SkillsCorridor from './SkillsCorridor'
 import Approach from './Approach'
-import { motion, useScroll, useTransform, useSpring, useReducedMotion, useMotionValueEvent } from 'framer-motion'
+import { motion, useScroll, useTransform, useSpring, useReducedMotion, useMotionValue, useMotionValueEvent } from 'framer-motion'
 
 function Artwork({ name }) {
   return ['dark', 'light'].map(mode => (
@@ -51,23 +51,42 @@ const projects = [
   ['Full-Stack Lost & Found Community Portal', 'A community web application for reporting lost and found items.']
 ]
 
-function goTo(fraction, reduced) {
-  window.scrollTo({top:(document.documentElement.scrollHeight-innerHeight)*fraction,behavior:reduced?"instant":"smooth"})
+const ABOUT_STOP = .41
+const POTION_SPACING = [.745,.942]
+
+function mobileStops({ start, height, extra }) {
+  const base = start/ABOUT_STOP
+  return {
+    pixels:[0,start,start+height,base*POTION_SPACING[0]+height,base*POTION_SPACING[1]+height+extra,base+height+extra],
+    timeline:[0,ABOUT_STOP,ABOUT_STOP,...POTION_SPACING,1],
+  }
 }
 
-function About({ active, opacity }) {
+function interpolate(value, from, to) {
+  for(let i=1;i<from.length;i++) {
+    if(value<=from[i]) {
+      const fraction=(value-from[i-1])/(from[i]-from[i-1])
+      return to[i-1]+fraction*(to[i]-to[i-1])
+    }
+  }
+  return to.at(-1)
+}
+
+function About({ active, opacity, mobile = false, goTo }) {
   const [deeper, setDeeper] = useState(false)
   const reduced = useReducedMotion()
   function changeView(event, next) {
     const frame = event.currentTarget.closest('section')
     frame.scrollTop = 0
     frame.focus({ preventScroll:true })
+    if(mobile) frame.scrollIntoView({ block:'start', behavior:'instant' })
     setDeeper(next)
   }
-  return <motion.section style={{opacity}} className="about" tabIndex={-1} aria-labelledby="chapter" inert={!active}>
+  const chapter = mobile?'chapter-mobile':'chapter'
+  return <motion.section style={{opacity}} className={mobile?'about about-mobile':'about'} tabIndex={-1} aria-labelledby={chapter} inert={!active}>
     {deeper ? <div className="projects">
       <span className="eyebrow">Portfolio</span>
-      <h2 id="chapter">Selected Projects</h2>
+      <h2 id={chapter}>Selected Projects</h2>
       <ol>{projects.map(([name, description]) =>
         <li key={name}><h3>{name}</h3><p>{description}</p></li>
       )}</ol>
@@ -75,7 +94,7 @@ function About({ active, opacity }) {
     </div> : <div className="columns">
       <article>
         <span className="eyebrow">About Me</span>
-        <h2 id="chapter">The Mind Behind the Magic</h2>
+        <h2 id={chapter}>The Mind Behind the Magic</h2>
         <h3>Jnana Nagavalli Siva Srividya Sripathi</h3>
         <p>I'm a final-year Computer Science and Engineering student specializing in <strong>Cloud Computing at SRM University AP</strong>, with a strong interest in Cloud Technologies, Machine Learning, and Full-Stack Development. I enjoy building applications, exploring new technologies, and finding practical solutions to real-world problems.</p>
         <p>Through my projects, internships, and research, I've gained experience in cloud-based applications, backend development, multilingual NLP, and AI/ML solutions. I'm always eager to learn, experiment, and grow as an engineer while building <strong>intelligent, scalable, and impactful solutions.</strong></p>
@@ -87,7 +106,7 @@ function About({ active, opacity }) {
           <a href="/resume.pdf" download>Download Resume <svg width="15" height="15" viewBox="0 0 20 20"><path d="M10 2v11m-5-5 5 5 5-5M3 13v4h14v-4"/></svg></a>
           <button onClick={()=>window.scrollTo({top:0,behavior:reduced?'instant':'smooth'})}>Back to the entrance</button>
           <button onClick={e=>changeView(e,true)}>Selected projects</button>
-          <button onClick={()=>goTo(.515,reduced)}>Continue deeper</button>
+          <button onClick={()=>goTo(.515)}>Continue deeper</button>
         </nav>
       </article>
       <div className="portrait-slot"><div className="portrait"><img src="/sri.jpeg" alt="Srividya Sripathi"/></div></div>
@@ -112,9 +131,42 @@ export default function Portfolio() {
   const [active, setActive] = useState(false)
   const [enter, setEnter] = useState(true)
   const reduced = useReducedMotion()
-  const { scrollYProgress } = useScroll()
-  const smooth = useSpring(scrollYProgress, { stiffness: 78, damping: 18, mass: 1, restDelta: .00001, restSpeed: .0001 })
-  const tour = reduced ? scrollYProgress : smooth
+  const { scrollY, scrollYProgress } = useScroll()
+  const mobileTrack = useRef(null)
+  const layout = useMotionValue(null)
+  const [mobile, setMobile] = useState(false)
+  useEffect(()=>{
+    const track=mobileTrack.current
+    function measure() {
+      const start=track.firstElementChild.offsetHeight
+      setMobile(start>0)
+      if(!start) { layout.set(null); return }
+      const height=track.children[1].offsetHeight
+      const base=start/ABOUT_STOP
+      layout.set({start,height,extra:Math.max(0,document.documentElement.scrollHeight-innerHeight-base-height)})
+    }
+    const observer=new ResizeObserver(measure)
+    observer.observe(track)
+    window.addEventListener('resize',measure)
+    measure()
+    return ()=>{ observer.disconnect(); window.removeEventListener('resize',measure) }
+  },[layout])
+  const mapped = useTransform([scrollY,scrollYProgress,layout],([y,p,mobileLayout])=>{
+    if(!mobileLayout) return p
+    const {pixels,timeline}=mobileStops(mobileLayout)
+    return interpolate(y,pixels,timeline)
+  })
+  function goTo(fraction) {
+    const mobileLayout=layout.get()
+    let top=(document.documentElement.scrollHeight-innerHeight)*fraction
+    if(mobileLayout) {
+      const {pixels,timeline}=mobileStops(mobileLayout)
+      top=interpolate(fraction,timeline,pixels)
+    }
+    window.scrollTo({top,behavior:reduced?'instant':'smooth'})
+  }
+  const smooth = useSpring(mapped, { stiffness: 78, damping: 18, mass: 1, restDelta: .00001, restSpeed: .0001 })
+  const tour = reduced ? mapped : smooth
   const progress = useTransform(tour,[0,.40],[0,1])
   const move = reduced ? 0 : 1
   useMotionValueEvent(tour, 'change', t => {
@@ -149,11 +201,12 @@ export default function Portfolio() {
   // The doors occlude the populated frame until their leaves swing open.
   const aboutOpacity = useTransform(tour,t=>1-range(t,.46,.483))
 
-  return <main className={light ? 'day' : ''}>
+  return <div className={light ? 'day' : ''}>
+  <main>
     <motion.div className="camera absolute inset-0" style={{transform:camera}}>
       <motion.div className="hall" style={{transform:hallCamera,'--climb':stairs}}>
         <img className="frame" src="/about-frame-bg.jpg" alt="" />
-        <About active={active} opacity={aboutOpacity}/>
+        <About active={active && !mobile} opacity={aboutOpacity} goTo={goTo}/>
         {[18,22,78,82].map((left,index)=>
           <span aria-hidden="true" className="candle" key={left}
             style={{left:left+'%',top:[39,32,34,41][index]+'%',animationDelay:-index*1.3+'s'}}/>
@@ -168,17 +221,23 @@ export default function Portfolio() {
       </motion.div>
       <Approach progress={progress} reduced={reduced} light={light}/>
     </motion.div>
-    <motion.button style={{opacity:hint}} inert={!enter} className="hint" onClick={()=>goTo(.415,reduced)}>
+    <motion.button style={{opacity:hint}} inert={!enter} className="hint" onClick={()=>goTo(mobile?ABOUT_STOP:.415)}>
       Scroll to Enter
       <svg width="20" height="24" viewBox="0 0 20 24"><path d="M10 2v19m-6-6 6 6 6-6"/></svg>
     </motion.button>
     <SkillsCorridor tour={tour} reduced={reduced}/>
+  </main>
+    <div ref={mobileTrack} className="mobile-tour-track">
+      <div className="mobile-tour-lead" aria-hidden="true"/>
+      <About active={mobile} mobile goTo={goTo}/>
+      <div className="mobile-tour-tail" aria-hidden="true"/>
+    </div>
     <button className='theme' aria-label={light?'Switch to dark mode':'Switch to light mode'} onClick={()=>toggle(!light)}>
       <svg width="21" height="21" viewBox="0 0 24 24">{light ?
         <path d="M21 14A9.5 9.5 0 0 1 10 3 9.5 9.5 0 1 0 21 14Z"/> :
         <><circle cx="12" cy="12" r="4"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2 2m12 12 2 2M4 20l2-2M18 6l2-2"/></>}</svg>
     </button>
-  </main>
+  </div>
 }
 
 

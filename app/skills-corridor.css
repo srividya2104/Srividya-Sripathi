@@ -23,6 +23,16 @@
 .skills-leaf-left { transform-origin:39.5% center; clip-path:url(#skills-leaf-l) }
 .skills-leaf-right { transform-origin:60.5% center; clip-path:url(#skills-leaf-r) }
 .day .skills-corridor img { filter:brightness(1.22) saturate(.9) }
+.mobile-corridor-title { display:none }
+@media (max-width:480px) and (orientation:portrait) {
+  .skills-hall-view img { top:-10%; height:110% }
+  .mobile-corridor-title {
+    display:block; position:absolute; left:12px; right:12px; top:70px;
+    text-align:center; color:#ffdf9f;
+    font:700 clamp(14px,4.3vw,19px)/1.3 var(--cinzel),serif;
+    text-shadow:0 2px 5px #110906,0 0 11px #211009;
+  }
+}
 @media(max-aspect-ratio:4/5) {
   .skills-hall-view img { object-position:42% center }
 }
@@ -67,6 +77,11 @@
   content:""; position:absolute; left:50%; top:40%; width:min(450px,75vw); height:27%;
   translate:-50%; background:radial-gradient(ellipse at center bottom,rgb(var(--potion)/.53),transparent 62%);
   filter:blur(12px); animation:cauldron-glow 3s ease-in-out infinite alternate;
+}
+@media (max-width:480px) and (orientation:portrait) {
+  .potion-vapor::before {
+    background:radial-gradient(ellipse at center bottom,rgb(var(--potion)/.82),rgb(var(--potion)/.24) 33%,transparent 67%);
+  }
 }
 .potion-swirl {
   position:absolute; left:50%; top:58%; width:min(230px,49vw); aspect-ratio:1;

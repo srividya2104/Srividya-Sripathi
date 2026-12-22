@@ -72,6 +72,7 @@ svg { fill:none; stroke:currentColor; stroke-width:1.5; stroke-linecap:round; st
 .theme { right:clamp(16px,3vw,44px); top:clamp(16px,3vw,36px); border-radius:50%; width:44px; height:44px; display:grid; place-items:center; border:1px solid #edc98599; background:#080e1dbd }
 .theme:hover { border-color:#ffe4a6 }
 .day .theme { background:#fff1d6e6; color:#302114 }
+.theme { position:fixed; z-index:8 }
 .hint { left:50%; bottom:3%; transform:translateX(-50%);  display:grid; justify-items:center; gap:9px; font:clamp(11px,1vw,15px) Georgia; text-transform:uppercase; letter-spacing:.23em; text-shadow:0 1px 5px black,0 1px 10px black; white-space:nowrap }
 .hint svg { animation:bob 2s ease-in-out infinite }
 @keyframes bob { 50% { transform:translateY(5px) } }
@@ -164,6 +165,40 @@ svg { fill:none; stroke:currentColor; stroke-width:1.5; stroke-linecap:round; st
   .about nav { justify-content:space-between }
   .about nav a { margin:0; width:100%; justify-content:center; padding:1.1em }
   .about button { min-height:44px }
+}
+
+.mobile-tour-track { display:none }
+@media (max-width:480px) and (orientation:portrait) {
+  body { height:auto }
+  .mobile-tour-track { display:block; position:relative; z-index:2; pointer-events:none }
+  .mobile-tour-lead { height:512.5vh }
+  .mobile-tour-tail { height:997.5vh }
+  .about-mobile {
+    position:relative; inset:auto; transform:none; overflow:visible; height:auto;
+    width:100%; pointer-events:auto; scroll-margin-top:0;
+    padding:15px 16px 20px; font-size:13px; line-height:1.45;
+    border:6px double #a77939; border-radius:8px;
+    background:radial-gradient(ellipse at top,#182134,#090e1b 65%);
+    box-shadow:inset 0 0 0 1px #e5bb7070, inset 0 0 32px #050814;
+  }
+  .about-mobile .columns { align-items:stretch; gap:10px }
+  .about-mobile .portrait-slot { order:-1 }
+  .about-mobile .portrait {
+    width:clamp(123px,38vw,162px); margin:0 auto;
+    mask-image:radial-gradient(ellipse 49% 50% at 51% 48%,black 72%,transparent 100%);
+  }
+  .about-mobile .portrait img {
+    display:block; width:100%; height:auto; scale:1;
+    mask-image:radial-gradient(ellipse 49% 49% at 52% 44%,black 64%,transparent 100%);
+  }
+  .about-mobile article h2 { font-size:clamp(24px,6.7vw,29px) }
+  .about-mobile article h3 { font-size:14px }
+  .about-mobile .stats { font-size:12px; padding:0; gap:6px }
+  .about-mobile .stats li { min-height:0; padding:8px 5px }
+  .about-mobile .stats span { margin-top:4px }
+  .about-mobile nav { gap:2px 8px; margin-top:8px }
+  .about-mobile nav a { padding:.8em; min-height:40px }
+  .about-mobile .projects li { padding:10px; min-height:0 }
 }
 
 
