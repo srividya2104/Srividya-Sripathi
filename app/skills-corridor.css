@@ -3,13 +3,13 @@
 }
 .skills-corridor { overflow:hidden; background:#17100c; pointer-events:none }
 .skills-perspective { perspective:1200px }
-.skills-hall-view { transform-origin:right center }
+.skills-hall-view { transform-origin:left center }
 .skills-classroom-view { inset:-9%; }
 .skills-hall-view img,.skills-classroom-view img {
   position:absolute; inset:0; width:100%; height:100%; object-fit:cover; object-position:center;
 }
 .skills-hall-view img { object-position:50% 42% }
-.skills-gateway-view { transform-style:preserve-3d }
+.skills-gateway-view { transform-style:preserve-3d; transform-origin:right center }
 .skills-door-sheet {
   width:max(125vw,178.92vh); aspect-ratio:1324/740;
   position:absolute; left:50%; top:50%;
@@ -34,23 +34,27 @@
   }
 }
 @media(max-aspect-ratio:4/5) {
-  .skills-hall-view img { object-position:42% center }
+  .skills-hall-view img { object-position:left center }
+}
+.classroom-heading {
+  position:absolute; z-index:2; inset-inline:12px; top:clamp(42px,7vh,76px);
+  margin-inline:auto; max-width:min(94%,1020px); text-align:center;
 }
 .classroom-title {
-  position:absolute; inset-inline:12px; top:clamp(26px,8vh,80px); text-align:center;
-  font:900 clamp(32px,6vw,92px)/1.1 "Harry P";
+  font:900 clamp(36px,min(9vw,10vh),94px)/1.1 "Harry P";
   background:linear-gradient(#fff3be,#c28b3c); color:transparent; background-clip:text;
   filter:drop-shadow(0 2px 2px #23150a);
+}
+.classroom-subtitle {
+  margin-top:clamp(4px,1vh,9px);
+  color:#edcc8c;
+  font:italic clamp(16px,min(3.5vw,3.7vh),29px)/1.2 Georgia,serif;
+  text-shadow:0 2px 5px #2b170c;
 }
 .potion-classroom,.potion { position:absolute; inset:0; pointer-events:none }
 .potion-classroom::before {
   content:""; position:absolute; inset:0;
   background:linear-gradient(#160d0875,transparent 32%,transparent 70%,#1009067a);
-}
-.potion-classroom .classroom-title {
-  z-index:2; top:clamp(42px,7vh,76px);
-  font-size:clamp(36px,min(9vw,10vh),94px);
-  margin-inline:auto; max-width:min(94%,1020px);
 }
 .potion-bubbles {
   position:absolute; left:50%; top:27%; width:min(530px,70vw); height:32%;
@@ -116,7 +120,8 @@
 .potion-label h3 { font:700 clamp(15px,2vw,25px)/1.2 var(--cinzel),serif }
 .potion-label span { display:block; margin-top:4px; font:600 11px/1.4 system-ui,sans-serif }
 @media(max-width:640px) {
-  .potion-classroom .classroom-title { top:62px; font-size:clamp(33px,10vw,52px) }
+  .classroom-heading { top:62px }
+  .classroom-title { font-size:clamp(33px,10vw,52px) }
   .potion-bubbles { top:31%; width:83vw; height:27% }
   .potion-bubble { width:clamp(47px,14vw,60px); font-size:clamp(9px,2.7vw,13px) }
 }
