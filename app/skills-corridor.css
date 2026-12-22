@@ -1,23 +1,112 @@
-.skills-corridor {
-  position:absolute; inset:0; overflow:hidden; background:#17100c;
-  pointer-events:none;
+.skills-corridor,.skills-perspective,.skills-classroom-view,.skills-hall-view,.skills-gateway-view {
+  position:absolute; inset:0;
 }
-.skills-corridor :is(canvas,img) { position:absolute; inset:0; width:100%; height:100%; object-fit:cover }
-.day .skills-corridor img { filter:brightness(1.25) saturate(.88) }
+.skills-corridor { overflow:hidden; background:#17100c; pointer-events:none }
+.skills-perspective { perspective:1200px }
+.skills-hall-view { transform-origin:right center }
+.skills-classroom-view { inset:-9%; }
+.skills-hall-view img,.skills-classroom-view img {
+  position:absolute; inset:0; width:100%; height:100%; object-fit:cover; object-position:center;
+}
+.skills-hall-view img { object-position:50% 42% }
+.skills-gateway-view { transform-style:preserve-3d }
+.skills-door-sheet {
+  width:max(125vw,178.92vh); aspect-ratio:1324/740;
+  position:absolute; left:50%; top:50%;
+  translate:-50% calc(-50vh * (1 - var(--door-travel)) - 58% * var(--door-travel));
+  transform-style:preserve-3d;
+}
+.skills-door-sheet :is(img,.skills-leaf) { position:absolute; inset:0; width:100%; height:100% }
+.skills-masks { position:absolute }
+.skills-wall-art { clip-path:url(#skills-wall) }
+.skills-leaf { backface-visibility:hidden; transform:rotateY(calc(var(--direction) * var(--hinge-angle))) }
+.skills-leaf-left { transform-origin:39.5% center; clip-path:url(#skills-leaf-l) }
+.skills-leaf-right { transform-origin:60.5% center; clip-path:url(#skills-leaf-r) }
+.day .skills-corridor img { filter:brightness(1.22) saturate(.9) }
+@media(max-aspect-ratio:4/5) {
+  .skills-hall-view img { object-position:42% center }
+}
 .classroom-title {
   position:absolute; inset-inline:12px; top:clamp(26px,8vh,80px); text-align:center;
   font:900 clamp(32px,6vw,92px)/1.1 "Harry P";
   background:linear-gradient(#fff3be,#c28b3c); color:transparent; background-clip:text;
   filter:drop-shadow(0 2px 2px #23150a);
 }
-.corridor-destinations {
-  position:absolute; inset-inline:0; bottom:clamp(22px,6vh,56px);
-  display:flex; flex-wrap:wrap; gap:10px; justify-content:center;
+.potion-classroom,.potion { position:absolute; inset:0; pointer-events:none }
+.potion-classroom::before {
+  content:""; position:absolute; inset:0;
+  background:linear-gradient(#160d0875,transparent 32%,transparent 70%,#1009067a);
 }
-.corridor-destinations button {
-  position:static; pointer-events:auto; padding:10px 16px; min-height:44px;
-  border:1px solid #c59656; border-radius:6px; background:#181217ed;
-  color:#ffe3ab; font:700 12px var(--cinzel),serif;
+.potion-classroom .classroom-title {
+  z-index:2; top:clamp(42px,7vh,76px);
+  font-size:clamp(36px,min(9vw,10vh),94px);
+  margin-inline:auto; max-width:min(94%,1020px);
 }
-.corridor-destinations button[aria-pressed=true] { background:#e8c383; color:#27190f }
-.corridor-destinations button:focus-visible { outline:2px solid #fff0c4; outline-offset:3px }
+.potion-bubbles {
+  position:absolute; left:50%; top:27%; width:min(530px,70vw); height:32%;
+  translate:-50% 0;
+}
+.potion-bubble {
+  position:absolute; display:grid; place-items:center;
+  width:clamp(48px,6vw,86px); aspect-ratio:1; border-radius:50%;
+  color:#fbf9ff; text-align:center; font:600 clamp(10px,1.35vw,17px)/1.08 system-ui,sans-serif;
+  text-shadow:0 1px 5px #061526; padding:.25em; translate:-50% -50%;
+  background:radial-gradient(circle at 32% 21%,#ffffffa3,transparent 17%),
+    radial-gradient(circle at 55% 61%,rgb(var(--potion)/.08) 20%,rgb(var(--potion)/.28) 64%,rgb(var(--potion)/.72) 87%,rgb(var(--potion)/.14) 100%),#1115219e;
+  border:1px solid rgb(var(--potion)/.8);
+  box-shadow:inset 0 0 .7rem rgb(var(--potion)/.72),0 0 1.1rem rgb(var(--potion)/.40);
+  animation:bubble-drift var(--float-time) ease-in-out var(--float-delay) infinite alternate;
+}
+.potion-bubble:nth-child(4n+2),.potion-bubble:nth-child(4n+4) { scale:.86; }
+@keyframes bubble-drift {
+  from { transform:translate3d(calc(-1 * var(--float-x)),4px,0) rotate(-3deg) }
+  to { transform:translate3d(var(--float-x),-10px,0) rotate(2deg) }
+}
+.potion-vapor { position:absolute; inset:0; overflow:hidden; z-index:-1 }
+.potion-vapor::before {
+  content:""; position:absolute; left:50%; top:40%; width:min(450px,75vw); height:27%;
+  translate:-50%; background:radial-gradient(ellipse at center bottom,rgb(var(--potion)/.53),transparent 62%);
+  filter:blur(12px); animation:cauldron-glow 3s ease-in-out infinite alternate;
+}
+.potion-swirl {
+  position:absolute; left:50%; top:58%; width:min(230px,49vw); aspect-ratio:1;
+  translate:-50% -50%; transform:scaleY(.31);
+  filter:drop-shadow(0 0 7px rgb(var(--potion)/.85));
+}
+.potion-swirl::after {
+  content:""; position:absolute; inset:10%; border-radius:50%;
+  background:conic-gradient(transparent 4%,rgb(var(--potion)/.82) 30%,transparent 49%,rgb(var(--potion)/.58) 77%,transparent 96%);
+  mask-image:radial-gradient(transparent 58%,#000 64%,#000 66%,transparent 72%);
+  animation:potion-swirl 3.8s linear infinite;
+}
+@keyframes potion-swirl { to { rotate:360deg } }
+.potion-vapor i {
+  position:absolute; left:calc(50% + (var(--spark) - 7) * 5px); top:62%;
+  width:4px; height:4px; border-radius:50%; background:rgb(var(--potion));
+  box-shadow:0 0 8px 2px rgb(var(--potion)/.8);
+  animation:potion-spark 3.1s linear var(--delay) infinite;
+}
+@keyframes potion-spark {
+  0% { transform:translate(0,4vh) scale(.42); opacity:0 }
+  24% { opacity:.95 }
+  100% { transform:translate(var(--sweep),-31vh) scale(.12); opacity:0 }
+}
+@keyframes cauldron-glow { from { opacity:.54; scale:.84 1 } to { opacity:.94; scale:1.13 1.1 } }
+.potion-label {
+  position:absolute; bottom:clamp(18px,6vh,58px); left:50%; translate:-50% 0;
+  width:max-content; max-width:90%; padding:11px 27px 9px; text-align:center;
+  color:#311d12; background:#e8c99c; border:1px solid #b58a51;
+  box-shadow:0 4px 20px #070504b0,inset 0 0 18px #9d672f69;
+}
+.potion-label h3 { font:700 clamp(15px,2vw,25px)/1.2 var(--cinzel),serif }
+.potion-label span { display:block; margin-top:4px; font:600 11px/1.4 system-ui,sans-serif }
+@media(max-width:640px) {
+  .potion-classroom .classroom-title { top:62px; font-size:clamp(33px,10vw,52px) }
+  .potion-bubbles { top:31%; width:83vw; height:27% }
+  .potion-bubble { width:clamp(47px,14vw,60px); font-size:clamp(9px,2.7vw,13px) }
+}
+@media(prefers-reduced-motion:reduce) {
+  .potion-bubble,.potion-vapor::before,.potion-vapor i,.potion-swirl::after { animation:none }
+  .potion-vapor i { opacity:0 }
+}
+

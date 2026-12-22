@@ -172,7 +172,7 @@ export default function Portfolio() {
       Scroll to Enter
       <svg width="20" height="24" viewBox="0 0 20 24"><path d="M10 2v19m-6-6 6 6 6-6"/></svg>
     </motion.button>
-    <SkillsCorridor tour={tour} reduced={reduced} light={light}/>
+    <SkillsCorridor tour={tour} reduced={reduced}/>
     <button className='theme' aria-label={light?'Switch to dark mode':'Switch to light mode'} onClick={()=>toggle(!light)}>
       <svg width="21" height="21" viewBox="0 0 24 24">{light ?
         <path d="M21 14A9.5 9.5 0 0 1 10 3 9.5 9.5 0 1 0 21 14Z"/> :
@@ -180,6 +180,7 @@ export default function Portfolio() {
     </button>
   </main>
 }
+
 
 
 

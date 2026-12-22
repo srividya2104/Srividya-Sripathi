@@ -1,72 +1,77 @@
-﻿import { useEffect, useRef, useState } from 'react'
-import { motion, useMotionValueEvent, useTransform } from 'framer-motion'
-import { createSkillsSet } from './skills-set'
+﻿import { motion, useTransform } from 'framer-motion'
+import PotionClassroom from './PotionClassroom'
+import { ease } from './potion-timeline'
 import './skills-corridor.css'
 
-function ease(value, start, end) {
-  const t = Math.min(1, Math.max(0, (value-start)/(end-start)))
-  return t*t*(3-2*t)
+const doorwayArtwork = '/images/skills-doorway.png'
+
+// The masks follow the seam, Gothic crown, jambs and sill of the supplied art.
+const leftLeaf = 'M662 159 C600 178 531 233 523 302 V655 H662Z'
+const rightLeaf = 'M662 159 C724 178 793 233 801 302 V655 H662Z'
+const doorway = 'M662 159 C600 178 531 233 523 302 V655 H801 V302 C793 233 724 178 662 159Z'
+
+function SkillsDoor({ angle }) {
+  return <>
+    <svg className="skills-masks" width="0" height="0" aria-hidden="true">
+      <defs>
+        {Object.entries({
+          'skills-wall':'M0 0H1324V740H0Z '+doorway,
+          'skills-leaf-l':leftLeaf,
+          'skills-leaf-r':rightLeaf,
+        }).map(([id,path])=><clipPath key={id} id={id} clipPathUnits="objectBoundingBox">
+          <path d={path} clipRule="evenodd" transform="scale(0.000755287 0.001351351)"/>
+        </clipPath>)}
+      </defs>
+    </svg>
+    <img className="skills-wall-art" src={doorwayArtwork} alt="I · Skills, Gothic doorway" />
+    {['left','right'].map((side,i)=><motion.div key={side} className={'skills-leaf skills-leaf-'+side} style={{
+      '--hinge-angle': angle,
+      '--direction':i?-1:1,
+    }}>
+      <img src={doorwayArtwork} alt="" draggable="false"/>
+    </motion.div>)}
+  </>
 }
 
-export default function SkillsCorridor({ tour, reduced, light }) {
-  const canvas = useRef(null)
-  const scene = useRef(null)
-  const [room, setRoom] = useState(0)
-  const [canChoose, setCanChoose] = useState(false)
-  const [ready, setReady] = useState(false)
-  const options = useRef({ room, light, reduced })
-  useEffect(()=>{ options.current = { room, light, reduced } },[room,light,reduced])
+export default function SkillsCorridor({ tour, reduced }) {
   const opacity = useTransform(tour,t=>ease(t,.47,.495))
   const visibility = useTransform(tour,t=>t<=.47?'hidden':'visible')
-  const classroomTitle = useTransform(tour,t=>ease(t,.897,.967))
-  useMotionValueEvent(tour,'change',t=>setCanChoose(t>=.495 && t<.615))
+  const yaw = useTransform(tour,t=>ease(t,.574,.651)*(1-ease(t,.974,1)))
+  const advance = useTransform(tour,t=>ease(t,.495,.594)*(1-ease(t,.974,1)))
+  const traverse = useTransform(tour,t=>ease(t,.706,.760)*(1-ease(t,.929,.979)))
+  const corridor = useTransform([yaw,advance],([turn,walk])=>reduced?'none':
+    `translate3d(${turn*29}%,0,${walk*112+turn*105}px) rotateY(${-turn*37}deg)`)
+  const corridorVisibility = useTransform(yaw,t=>1-ease(t,.54,.97))
+  const gateTransform = useTransform([yaw,traverse],([turn,walk])=>reduced?'none':
+    `translate3d(${(turn-1)*97}%,0,${walk*1055}px) rotateY(${(1-turn)*41}deg)`)
+  const gateOpacity = useTransform([yaw,traverse],([turn,walk])=>
+    ease(turn,.10,.84)*(1-ease(walk,.84,.975)))
+  const opening = useTransform(tour,t=>`${82*ease(t,.653,.709)*(1-ease(t,.973,.997))}deg`)
+  const room = useTransform(traverse,t=>reduced?'none':`translateZ(${-135+135*t}px)`)
+  const roomOpacity = useTransform(yaw,t=>ease(t,.25,.8))
+  const stride = useTransform(tour,t=>{
+    if(reduced) return 'none'
+    const weight=ease(t,.495,.55)*(1-ease(t,.62,.652))
+      +ease(t,.706,.732)*(1-ease(t,.745,.76))
+      +ease(t,.929,.950)*(1-ease(t,.97,.99))
+    const step=Math.sin((t-.495)*Math.PI*60)
+    return `translate3d(${step*4*weight}px,${(1-step*step)*3*weight}px,0) rotateZ(${step*.22*weight}deg)`
+  })
 
-  useEffect(()=>{
-    const node=canvas.current
-    let frame
-    function resize() {
-      const viewport=node.parentElement
-      scene.current?.resize(viewport.clientWidth,viewport.clientHeight)
-    }
-    function render(now) {
-      frame=undefined
-      const progress=tour.get()
-      if(progress<=.465 || !scene.current) return
-      const {room,light,reduced}=options.current
-      scene.current.draw(progress,room,light,reduced,now)
-      frame=requestAnimationFrame(render)
-    }
-    function wake() {
-      if(tour.get()<=.465) return
-      if(!scene.current) {
-        scene.current=createSkillsSet(node)
-        if(!scene.current) { unsubscribe(); return }
-        resize()
-        setReady(true)
-      }
-      if(frame===undefined) frame=requestAnimationFrame(render)
-    }
-    const unsubscribe=tour.on('change',wake)
-    window.addEventListener('resize',resize)
-    wake()
-    return ()=>{
-      unsubscribe()
-      cancelAnimationFrame(frame)
-      window.removeEventListener('resize',resize)
-      scene.current?.dispose()
-      scene.current=null
-    }
-  },[tour])
-
-  return <motion.div className="skills-corridor" style={{opacity,visibility}} data-renderer={ready?'3d':'image'}>
-    <img src="/images/upper-castle-corridor.jpg" alt="Upper Castle Corridor" hidden={ready} />
-    <canvas ref={canvas} aria-label="3D walk through the Upper Castle Corridor" hidden={!ready} />
-    {ready && room===0 && <motion.h2 className="classroom-title" style={{opacity:classroomTitle}}>
-      The Potions Classroom
-    </motion.h2>}
-    {ready && canChoose && <nav className="corridor-destinations" aria-label="Choose a room">
-      <button type="button" aria-pressed={room===0} onClick={()=>setRoom(0)}>I · Skills</button>
-      <button type="button" aria-pressed={room===1} onClick={()=>setRoom(1)}>II · Projects</button>
-    </nav>}
+  return <motion.div className="skills-corridor" style={{opacity,visibility}}>
+    <motion.div className="skills-perspective" style={{transform:stride}}>
+      <motion.div className="skills-classroom-view" style={{transform:room,opacity:roomOpacity}}>
+        <img src="/images/potions-classroom.jpg" alt="Candlelit Potions Classroom with a bronze cauldron"/>
+      </motion.div>
+      <motion.div className="skills-hall-view" style={{transform:corridor,opacity:corridorVisibility}}>
+        <img src="/images/upper-castle-corridor.jpg" alt="Upper Castle Corridor, with the Skills room on the left"/>
+      </motion.div>
+      <motion.div className="skills-gateway-view" style={{transform:gateTransform,opacity:gateOpacity,'--door-travel':traverse}}>
+        <div className="skills-door-sheet">
+          <SkillsDoor angle={opening}/>
+        </div>
+      </motion.div>
+    </motion.div>
+    <PotionClassroom tour={tour} reduced={reduced}/>
   </motion.div>
 }
