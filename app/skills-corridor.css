@@ -1,0 +1,23 @@
+.skills-corridor {
+  position:absolute; inset:0; overflow:hidden; background:#17100c;
+  pointer-events:none;
+}
+.skills-corridor :is(canvas,img) { position:absolute; inset:0; width:100%; height:100%; object-fit:cover }
+.day .skills-corridor img { filter:brightness(1.25) saturate(.88) }
+.classroom-title {
+  position:absolute; inset-inline:12px; top:clamp(26px,8vh,80px); text-align:center;
+  font:900 clamp(32px,6vw,92px)/1.1 "Harry P";
+  background:linear-gradient(#fff3be,#c28b3c); color:transparent; background-clip:text;
+  filter:drop-shadow(0 2px 2px #23150a);
+}
+.corridor-destinations {
+  position:absolute; inset-inline:0; bottom:clamp(22px,6vh,56px);
+  display:flex; flex-wrap:wrap; gap:10px; justify-content:center;
+}
+.corridor-destinations button {
+  position:static; pointer-events:auto; padding:10px 16px; min-height:44px;
+  border:1px solid #c59656; border-radius:6px; background:#181217ed;
+  color:#ffe3ab; font:700 12px var(--cinzel),serif;
+}
+.corridor-destinations button[aria-pressed=true] { background:#e8c383; color:#27190f }
+.corridor-destinations button:focus-visible { outline:2px solid #fff0c4; outline-offset:3px }

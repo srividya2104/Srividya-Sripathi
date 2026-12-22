@@ -7,14 +7,15 @@
     "start": "next start"
   },
   "dependencies": {
+    "framer-motion": "^12.0.0",
     "next": "^16.0.0",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
-    "framer-motion": "^12.0.0"
+    "three": "^0.188.0"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4.1.0",
-    "tailwindcss": "^4.1.0",
-    "playwright-core": "^1.55.0"
+    "playwright-core": "^1.55.0",
+    "tailwindcss": "^4.1.0"
   }
 }
