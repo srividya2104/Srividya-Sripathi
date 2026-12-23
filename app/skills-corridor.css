@@ -3,6 +3,10 @@
 }
 .skills-corridor { overflow:hidden; background:#17100c; pointer-events:none }
 .skills-perspective { perspective:1200px }
+.skills-turn-vignette {
+  position:absolute; inset:0; pointer-events:none;
+  background:radial-gradient(ellipse at center,transparent 32%,#1009044a 82%,#0b06036e);
+}
 .skills-hall-view { transform-origin:left center }
 .skills-classroom-view { inset:-9%; }
 .skills-hall-view img,.skills-classroom-view img {
@@ -27,11 +31,14 @@
 @media (max-width:480px) and (orientation:portrait) {
   .skills-hall-view img { top:-10%; height:110% }
   .mobile-corridor-title {
-    display:block; position:absolute; left:12px; right:12px; top:70px;
+    display:block; position:absolute; z-index:2; inset-inline:12px;
+    top:calc(var(--mobile-theme-top) + var(--mobile-theme-size) + 11px);
     text-align:center; color:#ffdf9f;
     font:700 clamp(14px,4.3vw,19px)/1.3 var(--cinzel),serif;
     text-shadow:0 2px 5px #110906,0 0 11px #211009;
   }
+  .skills-classroom-view img.cauldron-tinted { filter:url(#cauldron-tint) }
+  .day .skills-classroom-view img.cauldron-tinted { filter:url(#cauldron-tint) brightness(1.22) saturate(.9) }
 }
 @media(max-aspect-ratio:4/5) {
   .skills-hall-view img { object-position:left center }
@@ -119,6 +126,28 @@
 }
 .potion-label h3 { font:700 clamp(15px,2vw,25px)/1.2 var(--cinzel),serif }
 .potion-label span { display:block; margin-top:4px; font:600 11px/1.4 system-ui,sans-serif }
+.potion-pagination { display:none }
+@media (max-width:480px) and (orientation:portrait) {
+  .potion-label { bottom:calc(env(safe-area-inset-bottom,0px) + 69px); padding:7px 15px 6px }
+  .potion-pagination {
+    display:flex; justify-content:center; gap:2px;
+    position:absolute; z-index:3; left:50%; translate:-50% 0;
+    bottom:calc(env(safe-area-inset-bottom,0px) + 12px);
+    padding:3px; border:1px solid #ac793f;
+    border-radius:28px; background:#1a110eed; box-shadow:0 4px 16px #080605b3;
+    pointer-events:auto;
+  }
+  .potion-pagination button {
+    position:static; display:grid; place-items:center; width:44px; height:44px;
+    border-radius:50%; color:#f4d8a2;
+    font:700 15px/1 Georgia,serif; touch-action:manipulation;
+  }
+  .potion-pagination button[aria-current="step"] {
+    background:linear-gradient(#ffe8af,#c18e4d); color:#251711;
+  }
+  .potion-pagination button:disabled { opacity:.35; cursor:default }
+  .potion-pagination button:focus-visible { outline:2px solid #f0d6a1; outline-offset:-3px }
+}
 @media(max-width:640px) {
   .classroom-heading { top:62px }
   .classroom-title { font-size:clamp(33px,10vw,52px) }

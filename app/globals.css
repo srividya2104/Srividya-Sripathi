@@ -169,12 +169,15 @@ svg { fill:none; stroke:currentColor; stroke-width:1.5; stroke-linecap:round; st
 
 .mobile-tour-track { display:none }
 @media (max-width:480px) and (orientation:portrait) {
+  :root { --mobile-theme-top:calc(env(safe-area-inset-top,0px) + 16px); --mobile-theme-size:44px }
   body { height:auto }
+  .theme { top:var(--mobile-theme-top); width:var(--mobile-theme-size); height:var(--mobile-theme-size) }
+  .hall .about { overflow:clip }
   .mobile-tour-track { display:block; position:relative; z-index:2; pointer-events:none }
   .mobile-tour-lead { height:512.5vh }
   .mobile-tour-tail { height:997.5vh }
   .about-mobile {
-    position:relative; inset:auto; transform:none; overflow:visible; height:auto;
+    position:relative; inset:auto; transform:none; overflow:visible; height:auto; max-height:none;
     width:100%; pointer-events:auto; scroll-margin-top:0;
     padding:15px 16px 20px; font-size:13px; line-height:1.45;
     border:6px double #a77939; border-radius:8px;
@@ -194,6 +197,7 @@ svg { fill:none; stroke:currentColor; stroke-width:1.5; stroke-linecap:round; st
   .about-mobile article h2 { font-size:clamp(24px,6.7vw,29px) }
   .about-mobile article h3 { font-size:14px }
   .about-mobile .stats { font-size:12px; padding:0; gap:6px }
+  .about-mobile .stats { grid-template-columns:repeat(2,minmax(0,1fr)) }
   .about-mobile .stats li { min-height:0; padding:8px 5px }
   .about-mobile .stats span { margin-top:4px }
   .about-mobile nav { gap:2px 8px; margin-top:8px }

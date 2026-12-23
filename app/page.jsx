@@ -225,7 +225,7 @@ export default function Portfolio() {
       Scroll to Enter
       <svg width="20" height="24" viewBox="0 0 20 24"><path d="M10 2v19m-6-6 6 6 6-6"/></svg>
     </motion.button>
-    <SkillsCorridor tour={tour} reduced={reduced}/>
+    <SkillsCorridor tour={tour} reduced={reduced} goTo={goTo}/>
   </main>
     <div ref={mobileTrack} className="mobile-tour-track">
       <div className="mobile-tour-lead" aria-hidden="true"/>

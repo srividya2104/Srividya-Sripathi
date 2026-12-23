@@ -10,3 +10,7 @@ export function ease(value, start, end) {
 export function brewPosition(progress) {
   return Math.max(0,Math.min(BREW_COUNT-.001,(progress-BREW_START)/(BREW_END-BREW_START)*BREW_COUNT))
 }
+
+export function brewStop(index) {
+  return BREW_START+(index+.5)*(BREW_END-BREW_START)/BREW_COUNT
+}

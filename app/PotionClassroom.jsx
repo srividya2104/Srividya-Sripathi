@@ -1,5 +1,5 @@
 ﻿import { motion, useTransform } from 'framer-motion'
-import { BREW_START, BREW_END, ease, brewPosition } from './potion-timeline'
+import { BREW_START, BREW_END, ease, brewPosition, brewStop } from './potion-timeline'
 
 const brews = [
   {name:'Cloud & DevOps', tint:'111 210 255', skills:['AWS','VPC','EC2','Lambda','S3','IAM','SageMaker','Lex','Textract','Comprehend','Render','Netlify']},
@@ -50,7 +50,7 @@ function Potion({brew,index,tour,reduced}) {
   </motion.div>
 }
 
-export default function PotionClassroom({tour,reduced}) {
+export default function PotionClassroom({tour,reduced,active,goTo}) {
   const opacity=useTransform(tour,t=>ease(t,BREW_START-.014,BREW_START)*(1-ease(t,BREW_END,BREW_END+.018)))
   const visibility=useTransform(opacity,x=>x>.005?'visible':'hidden')
   return <motion.section className="potion-classroom" aria-labelledby="potion-title" style={{opacity,visibility}}>
@@ -59,6 +59,14 @@ export default function PotionClassroom({tour,reduced}) {
       <p className="classroom-subtitle">Brewing My Technical Expertise</p>
     </header>
     {brews.map((brew,index)=><Potion key={brew.name} {...{brew,index,tour,reduced}}/>)}
+    <nav className="potion-pagination" aria-label="Choose a potion">
+      <button type="button" disabled={active===0} aria-label="Previous potion" onClick={()=>goTo(brewStop(active-1))}>←</button>
+      {brews.map((brew,index)=><button key={brew.name} type="button"
+        aria-current={active===index?'step':undefined}
+        aria-label={`Potion ${index+1} · ${brew.name}`}
+        onClick={()=>goTo(brewStop(index))}>{index+1}</button>)}
+      <button type="button" disabled={active===brews.length-1} aria-label="Next potion" onClick={()=>goTo(brewStop(active+1))}>→</button>
+    </nav>
   </motion.section>
 }
 
