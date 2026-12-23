@@ -79,7 +79,6 @@ function About({ active, opacity, mobile = false, goTo }) {
     const frame = event.currentTarget.closest('section')
     frame.scrollTop = 0
     frame.focus({ preventScroll:true })
-    if(mobile) frame.scrollIntoView({ block:'start', behavior:'instant' })
     setDeeper(next)
   }
   const chapter = mobile?'chapter-mobile':'chapter'
@@ -93,11 +92,18 @@ function About({ active, opacity, mobile = false, goTo }) {
       <button onClick={e=>changeView(e,false)}>Back to About Me</button>
     </div> : <div className="columns">
       <article>
+        <header className="about-heading">
         <span className="eyebrow">About Me</span>
         <h2 id={chapter}>The Mind Behind the Magic</h2>
         <h3>Jnana Nagavalli Siva Srividya Sripathi</h3>
+        </header>
+        {mobile ? <>
+          <p>I’m a final-year Computer Science and Engineering student specializing in <strong>Cloud Computing at SRM University AP</strong>. I build cloud, machine learning, and full-stack applications that solve practical problems.</p>
+          <p>My projects, internships, and research span backend development, multilingual NLP, and AI/ML. I’m interested in building intelligent, scalable tools.</p>
+        </> : <>
         <p>I'm a final-year Computer Science and Engineering student specializing in <strong>Cloud Computing at SRM University AP</strong>, with a strong interest in Cloud Technologies, Machine Learning, and Full-Stack Development. I enjoy building applications, exploring new technologies, and finding practical solutions to real-world problems.</p>
         <p>Through my projects, internships, and research, I've gained experience in cloud-based applications, backend development, multilingual NLP, and AI/ML solutions. I'm always eager to learn, experiment, and grow as an engineer while building <strong>intelligent, scalable, and impactful solutions.</strong></p>
+        </>}
         <h4 className="eyebrow">Technologies I work with</h4>
         <ul className="flex flex-wrap gap-1.5">
           {['Cloud & DevOps','Machine Learning','Python','Java','C++','JavaScript','React','Node.js','AWS','MySQL','MongoDB','Data Analytics'].map(tech=><li key={tech}>{tech}</li>)}
@@ -129,6 +135,7 @@ function range(t, a, b) {
 export default function Portfolio() {
   const [light, toggle] = useState(false)
   const [active, setActive] = useState(false)
+  const [mobileAboutActive, setMobileAboutActive] = useState(false)
   const [enter, setEnter] = useState(true)
   const reduced = useReducedMotion()
   const { scrollY, scrollYProgress } = useScroll()
@@ -171,6 +178,7 @@ export default function Portfolio() {
   const move = reduced ? 0 : 1
   useMotionValueEvent(tour, 'change', t => {
     setActive(t >= .39 && t < .46)
+    setMobileAboutActive(t >= .28 && t < .46)
     setEnter(t < .036)
   })
 
@@ -179,7 +187,7 @@ export default function Portfolio() {
     const approach = range(t,0,.045) * (1-range(t,.31,.35))
     const crossing = range(t,.49,.53) * (1-range(t,.59,.625))
     const climb = range(t,.635,.675) * (1-range(t,.83,.875))
-    const weight = move * (approach + crossing + climb)
+    const weight = move * (approach + crossing + (mobile ? 0 : climb))
     const phase = t*Math.PI*22
     const sway = Math.sin(phase)*weight
     const bob = (Math.cos(phase*2-.4)+.13*Math.sin(phase*4))*weight
@@ -200,13 +208,14 @@ export default function Portfolio() {
   })
   // The doors occlude the populated frame until their leaves swing open.
   const aboutOpacity = useTransform(tour,t=>1-range(t,.46,.483))
+  const mobileAboutOpacity = useTransform(tour,t=>range(t,.252,.279)*(1-range(t,.46,.483)))
 
   return <div className={light ? 'day' : ''}>
   <main>
     <motion.div className="camera absolute inset-0" style={{transform:camera}}>
-      <motion.div className="hall" style={{transform:hallCamera,'--climb':stairs}}>
+      <motion.div className="hall" style={{transform:mobile?'translateY(3.68%) scale(.92)':hallCamera,'--climb':mobile?1:stairs}}>
         <img className="frame" src="/about-frame-bg.jpg" alt="" />
-        <About active={active && !mobile} opacity={aboutOpacity} goTo={goTo}/>
+        {!mobile && <About active={active} opacity={aboutOpacity} goTo={goTo}/>}
         {[18,22,78,82].map((left,index)=>
           <span aria-hidden="true" className="candle" key={left}
             style={{left:left+'%',top:[39,32,34,41][index]+'%',animationDelay:-index*1.3+'s'}}/>
@@ -221,6 +230,7 @@ export default function Portfolio() {
       </motion.div>
       <Approach progress={progress} reduced={reduced} light={light}/>
     </motion.div>
+    {mobile && <About active={mobileAboutActive} opacity={mobileAboutOpacity} mobile goTo={goTo}/>}
     <motion.button style={{opacity:hint}} inert={!enter} className="hint" onClick={()=>goTo(mobile?ABOUT_STOP:.415)}>
       Scroll to Enter
       <svg width="20" height="24" viewBox="0 0 20 24"><path d="M10 2v19m-6-6 6 6 6-6"/></svg>
@@ -229,7 +239,7 @@ export default function Portfolio() {
   </main>
     <div ref={mobileTrack} className="mobile-tour-track">
       <div className="mobile-tour-lead" aria-hidden="true"/>
-      <About active={mobile} mobile goTo={goTo}/>
+      <div className="mobile-about-pause" aria-hidden="true"/>
       <div className="mobile-tour-tail" aria-hidden="true"/>
     </div>
     <button className='theme' aria-label={light?'Switch to dark mode':'Switch to light mode'} onClick={()=>toggle(!light)}>
