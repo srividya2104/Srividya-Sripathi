@@ -7,6 +7,7 @@
 .skills-hall-view :is(img,video),.skills-classroom-view img {
   position:absolute; inset:0; width:100%; height:100%; object-fit:cover; object-position:center;
 }
+.skills-walk-detail { position:absolute; inset:0 }
 .skills-gateway-view { transform-style:preserve-3d; z-index:1 }
 .skills-door-sheet {
   width:max(100vw,100cqh * 16 / 9); aspect-ratio:16/9;
@@ -23,11 +24,11 @@
 }
 .skills-leaf-left {
   --hinge-direction:1;
-  transform-origin:41.09375% center; clip-path:url(#skills-leaf-left);
+  transform-origin:36.4% center; clip-path:url(#skills-leaf-left);
 }
 .skills-leaf-right {
   --hinge-direction:-1;
-  transform-origin:59.84375% center; clip-path:url(#skills-leaf-right);
+  transform-origin:63.8% center; clip-path:url(#skills-leaf-right);
 }
 .skills-hall-view :is(img,video),.skills-door-sheet img { filter:none }
 .day .skills-classroom-view img { filter:brightness(1.22) saturate(.9) }
@@ -39,7 +40,13 @@
   text-shadow:0 2px 5px #110906,0 0 11px #211009;
 }
 @media (max-width:480px) and (orientation:portrait) {
-  .skills-hall-view :is(img,video) { object-position:var(--portrait-framing,50%) center }
+  .skills-walk-detail {
+    inset:auto; top:50%; left:var(--portrait-framing);
+    width:max(100%,calc(100cqh * 16 / 9 * var(--portrait-coverage)));
+    aspect-ratio:16/9;
+    translate:calc(-1 * var(--portrait-framing)) -50%;
+  }
+  .skills-hall-view .skills-wide-landing { object-fit:contain; object-position:center }
   .skills-corridor-title {
     inset-inline:12px;
     top:calc(var(--mobile-theme-top) + var(--mobile-theme-size) + 11px);

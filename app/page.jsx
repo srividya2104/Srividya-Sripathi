@@ -2,7 +2,9 @@
 
 import { useEffect, useRef, useState } from 'react'
 import SkillsCorridor from './SkillsCorridor'
+import ProjectStore from './ProjectStore'
 import Approach from './Approach'
+import { fromSkillsProgress, PROJECTS_START, PROJECT_STORE, SKILLS_START } from './project-timeline'
 import { motion, useScroll, useTransform, useSpring, useReducedMotion, useMotionValue, useMotionValueEvent } from 'framer-motion'
 
 function Artwork({ name }) {
@@ -44,15 +46,8 @@ const highlights = [
   ['5+', 'REST APIs Developed', 'Lost & Found Community Portal (Node.js · Express.js)']
 ]
 
-const projects = [
-  ['AWS FinOps Accelerator', 'Cloud cost analysis across 10K+ billing records.'],
-  ['Medical Research Paper Summarizer Bot', 'A bot that turns medical research papers into short summaries.'],
-  ['Multilingual Police Assistance Tool', 'AI-powered police assistance in 12+ Indian languages.'],
-  ['Full-Stack Lost & Found Community Portal', 'A community web application for reporting lost and found items.']
-]
-
 const ABOUT_STOP = .41
-const POTION_SPACING = [.745,.942]
+const POTION_SPACING = [.745,.942].map(fromSkillsProgress)
 
 function mobileStops({ start, height, extra }) {
   const base = start/ABOUT_STOP
@@ -73,24 +68,10 @@ function interpolate(value, from, to) {
 }
 
 function About({ active, opacity, mobile = false, goTo }) {
-  const [deeper, setDeeper] = useState(false)
   const reduced = useReducedMotion()
-  function changeView(event, next) {
-    const frame = event.currentTarget.closest('section')
-    frame.scrollTop = 0
-    frame.focus({ preventScroll:true })
-    setDeeper(next)
-  }
   const chapter = mobile?'chapter-mobile':'chapter'
   return <motion.section style={{opacity}} className={mobile?'about about-mobile':'about'} tabIndex={-1} aria-labelledby={chapter} inert={!active}>
-    {deeper ? <div className="projects">
-      <span className="eyebrow">Portfolio</span>
-      <h2 id={chapter}>Selected Projects</h2>
-      <ol>{projects.map(([name, description]) =>
-        <li key={name}><h3>{name}</h3><p>{description}</p></li>
-      )}</ol>
-      <button onClick={e=>changeView(e,false)}>Back to About Me</button>
-    </div> : <div className="columns">
+    <div className="columns">
       <article>
         <header className="about-heading">
         <span className="eyebrow">About Me</span>
@@ -111,8 +92,8 @@ function About({ active, opacity, mobile = false, goTo }) {
         <nav>
           <a href="/resume.pdf" download>Download Resume <svg width="15" height="15" viewBox="0 0 20 20"><path d="M10 2v11m-5-5 5 5 5-5M3 13v4h14v-4"/></svg></a>
           <button onClick={()=>window.scrollTo({top:0,behavior:reduced?'instant':'smooth'})}>Back to the entrance</button>
-          <button onClick={e=>changeView(e,true)}>Selected projects</button>
-          <button onClick={()=>goTo(.515)}>Continue deeper</button>
+          <button onClick={()=>goTo(PROJECT_STORE + .001)}>Selected projects</button>
+          <button onClick={()=>goTo(fromSkillsProgress(.499))}>Continue deeper</button>
         </nav>
       </article>
       <div className="portrait-slot"><div className="portrait"><img src="/sri.jpeg" alt="Srividya Sripathi"/></div></div>
@@ -123,7 +104,7 @@ function About({ active, opacity, mobile = false, goTo }) {
           </li>
         )}
       </ul>
-    </div>}
+    </div>
   </motion.section>
 }
 
@@ -174,6 +155,8 @@ export default function Portfolio() {
   }
   const smooth = useSpring(mapped, { stiffness: 78, damping: 18, mass: 1, restDelta: .00001, restSpeed: .0001 })
   const tour = reduced ? mapped : smooth
+  const skillsTour = useTransform(tour, [0, SKILLS_START, PROJECTS_START], [0, SKILLS_START, 1])
+  const skillsDisplay = useTransform(tour, t => t < PROJECTS_START ? 'block' : 'none')
   const progress = useTransform(tour,[0,.40],[0,1])
   const move = reduced ? 0 : 1
   useMotionValueEvent(tour, 'change', t => {
@@ -235,7 +218,10 @@ export default function Portfolio() {
       Scroll to Enter
       <svg width="20" height="24" viewBox="0 0 20 24"><path d="M10 2v19m-6-6 6 6 6-6"/></svg>
     </motion.button>
-    <SkillsCorridor tour={tour} reduced={reduced} goTo={goTo}/>
+    <motion.div className="absolute inset-0" style={{ display: skillsDisplay }}>
+      <SkillsCorridor tour={skillsTour} reduced={reduced} goTo={t => goTo(fromSkillsProgress(t))}/>
+    </motion.div>
+    <ProjectStore tour={tour} reduced={reduced} goTo={goTo}/>
   </main>
     <div ref={mobileTrack} className="mobile-tour-track">
       <div className="mobile-tour-lead" aria-hidden="true"/>

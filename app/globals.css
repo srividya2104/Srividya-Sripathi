@@ -8,7 +8,7 @@
 }
 * { box-sizing:border-box }
 html,body { overflow-x:hidden }
-body { height:1350vh; color:#ffedc8; font-family:Georgia,serif }
+body { height:1950vh; color:#ffedc8; font-family:Georgia,serif }
 main { position:fixed; inset:0; overflow:hidden; perspective:1200px; background:#060912 }
 .hall,.doors,.frame,.dark,.light { position:absolute; inset:0; width:100%; height:100% }
 .dark,.light { object-fit:cover }
@@ -176,7 +176,7 @@ svg { fill:none; stroke:currentColor; stroke-width:1.5; stroke-linecap:round; st
   .mobile-tour-track { display:block; position:relative; z-index:2; pointer-events:none }
   .mobile-tour-lead { height:512.5vh }
   .mobile-about-pause { height:85svh }
-  .mobile-tour-tail { height:997.5vh }
+  .mobile-tour-tail { height:1597.5vh }
   .about-mobile {
     display:block; position:absolute; inset:auto 10px auto;
     top:max(calc(var(--mobile-theme-top) + var(--mobile-theme-size) + 7px),calc(50% - 255px));
@@ -254,4 +254,3 @@ svg { fill:none; stroke:currentColor; stroke-width:1.5; stroke-linecap:round; st
 @media(max-aspect-ratio:4/5) {
   .castle-name { top:7%; font-size:clamp(39px,14vw,70px) }
 }
-

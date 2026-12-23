@@ -1,69 +1,30 @@
 import { motion, useMotionValueEvent, useTransform } from 'framer-motion'
-import { useEffect, useRef, useState } from 'react'
+import { useState } from 'react'
 import PotionClassroom from './PotionClassroom'
+import ScrollFilm from './ScrollFilm'
 import { brewPosition, ease } from './potion-timeline'
 import './skills-corridor.css'
 
-const landingArtwork = '/images/skills-landing-start.jpg'
+const wideLandingArtwork = '/images/castle-landing-wide.jpg'
 const doorwayArtwork = '/images/skills-landing-door.jpg'
 const walkStart = .483
-const doorArrival = .652
+const movieStart = .513
+const doorArrival = .667
 const returnToLanding = .979
 const walkDuration = 6.25
 
-const isAtDoor = progress => progress >= doorArrival && progress < returnToLanding
+const isAtDoor = progress => progress >= doorArrival
 
 function walkTime(progress) {
-  if (progress >= returnToLanding) {
-    return walkDuration * (1 - (progress - returnToLanding) / (1 - returnToLanding))
-  }
-  return walkDuration * Math.max(0, Math.min(1, (progress - walkStart) / (doorArrival - walkStart)))
+  return walkDuration * Math.max(0, Math.min(1, (progress - movieStart) / (doorArrival - movieStart)))
 }
 
-function LandingWalk({ tour, reduced }) {
-  const videoRef = useRef(null)
-
-  useEffect(() => {
-    const video = videoRef.current
-    if (!video) return
-
-    let frame = 0
-    const sync = () => {
-      if (frame) return
-      frame = requestAnimationFrame(() => {
-        frame = 0
-        const target = walkTime(tour.get())
-        if (video.readyState && !video.seeking && Math.abs(video.currentTime - target) > 1 / 48) {
-          video.currentTime = target
-        }
-      })
-    }
-    const unsubscribe = tour.on('change', sync)
-    video.addEventListener('loadedmetadata', sync)
-    video.addEventListener('seeked', sync)
-    sync()
-
-    return () => {
-      cancelAnimationFrame(frame)
-      unsubscribe()
-      video.removeEventListener('loadedmetadata', sync)
-      video.removeEventListener('seeked', sync)
-    }
-  }, [tour, reduced])
-
-  return <>
-    <img src={landingArtwork} alt="Stone landing in the Upper Castle Corridor, with the Skills room on the left" />
-    {!reduced && <video ref={videoRef} src="/images/skills-landing-walk.mp4" poster={landingArtwork}
-      preload="auto" playsInline muted disablePictureInPicture aria-hidden="true" />}
-  </>
-}
-
-// Match the carved wood in the final frame of the walk.
-const leftCrown = 'M647 171 C590 187 532 232 526 292'
-const rightCrown = 'M647 171 C702 187 759 232 766 292'
-const leftLeaf = leftCrown + 'V583 H647Z'
-const rightLeaf = rightCrown + 'V583 H647Z'
-const archway = leftCrown + 'V583 H766 V292 C759 232 702 187 647 171Z'
+// Trace the wood in the final camera frame, including the angled stone sill.
+const leftCrown = 'M633 167 C560 189 482 251 469 315'
+const rightCrown = 'M633 167 C712 184 801 237 814 302'
+const leftLeaf = leftCrown + 'L464 630 633 637Z'
+const rightLeaf = rightCrown + 'L821 644 633 637Z'
+const archway = leftCrown + 'L464 630 821 644 814 302 C801 237 712 184 633 167Z'
 
 function SkillsDoor({ angle, depth }) {
   const cutout = useTransform(angle, value => value > 0 ? 'url(#skills-wall)' : 'none')
@@ -111,22 +72,22 @@ export default function SkillsCorridor({ tour, reduced, goTo }) {
   const display = useTransform(tour, t => t < walkStart ? 'none' : 'block')
   const traverse = useTransform(tour, t => ease(t, .715, .760) * (1 - ease(t, .930, .965)))
   const landingVisibility = useTransform(tour, t => isAtDoor(t) ? 'hidden' : 'visible')
-  const portraitFraming = useTransform(tour, t => {
-    const time = walkTime(t)
-    const turn = ease(time, 2.2, 3.55) * (1 - ease(time, 3.55, 5.15))
-    return (reduced ? 50 : 50 - 22 * turn) + '%'
+  const filmTime = useTransform(tour, walkTime)
+  const portraitCoverage = useTransform(filmTime, time => ease(time, 0, 2.1))
+  const portraitFraming = useTransform(filmTime, time => {
+    const runner = 13 * ease(time, 0, 1.25) * (1 - ease(time, 2.25, 3.05))
+    const turn = 40 * ease(time, 2.7, 3.7) * (1 - ease(time, 3.7, 4.65))
+    return (50 + runner - turn) + '%'
   })
   const roomVisibility = useTransform(tour, t => isAtDoor(t) ? 'visible' : 'hidden')
   const gateDisplay = useTransform([tour, traverse], ([t, walk]) =>
     isAtDoor(t) && walk < (reduced ? .5 : .997) ? 'block' : 'none')
-  const titleVisibility = useTransform(tour, t =>
-    t < .547 || t > .993 ? 'visible' : 'hidden')
+  const titleVisibility = useTransform(filmTime, time => time < 2.45 ? 'visible' : 'hidden')
   const opening = useTransform(tour, t => {
-    const open = ease(t, .665, .715) * (1 - ease(t, .965, returnToLanding))
+    const open = ease(t, .678, .715) * (1 - ease(t, .965, returnToLanding))
     return reduced ? (open > .5 ? 82 : 0) : open * 82
   })
-  const depth = useTransform([tour, traverse], ([t, walk]) => reduced ? 0 :
-    32 * ease(t, .654, .681) * (1 - ease(t, .964, returnToLanding)) + 1336 * walk)
+  const depth = useTransform(traverse, walk => reduced ? 0 : 1368 * walk)
   const room = useTransform(traverse, t => reduced ? 'none' : `translateZ(${-135 + 135 * t}px)`)
 
   return <motion.div className="skills-corridor" style={{ display }}>
@@ -136,8 +97,15 @@ export default function SkillsCorridor({ tour, reduced, goTo }) {
         <img className={activePotion ? 'cauldron-tinted' : undefined} src="/images/potions-classroom.jpg"
           alt="Candlelit Potions Classroom with a bronze cauldron" />
       </motion.div>
-      <motion.div className="skills-hall-view" style={{ visibility: landingVisibility, '--portrait-framing': portraitFraming }}>
-        <LandingWalk tour={tour} reduced={reduced} />
+      <motion.div className="skills-hall-view" style={{
+        visibility: landingVisibility, '--portrait-framing': portraitFraming, '--portrait-coverage': portraitCoverage,
+      }}>
+        {reduced ? <img className="skills-wide-landing" src={wideLandingArtwork}
+          alt="The full Upper Castle Corridor and all its doorways" /> :
+          <div className="skills-walk-detail">
+            <ScrollFilm time={filmTime} source="/images/skills-landing-walk.mp4" poster={wideLandingArtwork}
+              alt="Walking up the Upper Castle Corridor landing and turning left toward Skills" reduced={reduced} />
+          </div>}
       </motion.div>
       <motion.div className="skills-gateway-view" style={{ display: gateDisplay }}>
         <SkillsDoor angle={opening} depth={depth} />
