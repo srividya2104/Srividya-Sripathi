@@ -4,7 +4,8 @@ export const PROJECT_STORE = .797
 export const PROJECT_EXIT = .978
 export const CORRIDOR_RETURN = 1.040
 export const EXPERIENCE_START = 1.057
-export const TOUR_LENGTH = 1.345
+export const CERTIFICATIONS_START = 1.345
+export const TOUR_LENGTH = 1.870
 
 export const projects = [
   {

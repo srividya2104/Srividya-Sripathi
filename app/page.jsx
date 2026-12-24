@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import SkillsCorridor from './SkillsCorridor'
 import ProjectStore from './ProjectStore'
 import ExperienceRoom from './ExperienceRoom'
+import OwlTour from './OwlTour'
 import Approach from './Approach'
 import { fromSkillsProgress, PROJECTS_START, PROJECT_STORE, SKILLS_START, TOUR_LENGTH } from './project-timeline'
 import { animate, motion, useScroll, useTransform, useSpring, useReducedMotion, useMotionValue, useMotionValueEvent } from 'framer-motion'
@@ -243,6 +244,7 @@ export default function Portfolio() {
     </motion.div>
     <ProjectStore tour={tour} reduced={reduced} goTo={goTo}/>
     <ExperienceRoom tour={tour} reduced={reduced} goTo={goTo}/>
+    <OwlTour tour={tour} reduced={reduced} goTo={goTo}/>
   </main>
     <div ref={mobileTrack} className="mobile-tour-track">
       <div className="mobile-tour-lead" aria-hidden="true"/>

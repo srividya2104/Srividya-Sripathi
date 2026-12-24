@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { motion, useMotionValueEvent, useTransform } from 'framer-motion'
 import { ease } from './potion-timeline'
-import { EXPERIENCE_START, TOUR_LENGTH } from './project-timeline'
+import { CERTIFICATIONS_START, EXPERIENCE_START } from './project-timeline'
 import ScrollFilm from './ScrollFilm'
 import TourDoor from './TourDoor'
 import './experience-room.css'
@@ -100,7 +100,7 @@ function Parchment({ goTo }) {
         <ul>{role.highlights.map(highlight => <li key={highlight}>{highlight}</li>)}</ul>
       </article>)}
     </div>
-    <button type="button" onClick={() => goTo(TOUR_LENGTH, 4.5)}>Continue to Certifications <span aria-hidden="true">↓</span></button>
+    <button type="button" onClick={() => goTo(CERTIFICATIONS_START + .085, 5.3)}>Continue to Certifications <span aria-hidden="true">↓</span></button>
   </section>
 }
 
@@ -108,13 +108,12 @@ export default function ExperienceRoom({ tour, reduced, goTo }) {
   const [reading, setReading] = useState(() => tour.get() >= roomStop && tour.get() < leave)
   useMotionValueEvent(tour, 'change', value => setReading(value >= roomStop && value < leave))
 
-  const visible = useTransform(tour, t => t >= EXPERIENCE_START ? 'block' : 'none')
+  const visible = useTransform(tour, t => t >= EXPERIENCE_START && t < CERTIFICATIONS_START ? 'block' : 'none')
   const approach = useTransform(tour, t => t < arrive ? 'visible' : 'hidden')
   const approachTime = useTransform(tour, [EXPERIENCE_START + .004, arrive], [0, 6.25])
   const portraitCoverage = useTransform(approachTime, t => ease(t, 0, 1.8))
   const returnView = useTransform(tour, t => t >= turn ? 'visible' : 'hidden')
-  const returnTime = useTransform(tour, [turn, TOUR_LENGTH], [0, 6.25])
-  const certificationLabel = useTransform(returnTime, t => t > 5.8 ? 'visible' : 'hidden')
+  const returnTime = useTransform(tour, [turn, CERTIFICATIONS_START], [0, 6.25])
   const inside = useTransform(tour, t => t >= arrive && t < turn ? 'visible' : 'hidden')
   const crossing = useTransform(tour, t => ease(t, stepInside, roomStop) * (1 - ease(t, leave, close)))
   const gate = useTransform([tour, crossing], ([t, walk]) =>
@@ -148,6 +147,5 @@ export default function ExperienceRoom({ tour, reduced, goTo }) {
         shape={doorwayShape} angle={angle} depth={depth} />
     </motion.div>
     {reading && <Parchment goTo={goTo} />}
-    <motion.h2 className="skills-corridor-title" style={{ visibility: certificationLabel }}>IV · Certifications</motion.h2>
   </motion.div>
 }

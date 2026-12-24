@@ -1,0 +1,156 @@
+.owl-tour,.owl-portal,.owl-gate,.owl-interior,.owl-passage {
+  position:absolute; inset:0;
+}
+.owl-tour { overflow:hidden; background:#141016; container-type:size }
+.owl-portal { perspective:1200px; overflow:hidden }
+.owl-gate { z-index:4; pointer-events:none; transform-style:preserve-3d }
+.owl-interior { inset:-6%; }
+.owl-interior img,.owl-passage :is(img,video) {
+  position:absolute; inset:0; width:100%; height:100%; object-fit:cover;
+}
+.day .owl-interior img { filter:brightness(1.23) saturate(.92) }
+.credentials-room,.owl-post {
+  position:absolute; inset:0; display:grid; justify-items:center;
+  pointer-events:none; color:#fff0ce;
+  background:linear-gradient(#0a0810a0, transparent 32%, transparent 68%, #0a081080);
+}
+.credentials-room {
+  grid-template-rows:auto minmax(0,1fr) auto;
+  padding:clamp(18px,4svh,55px) 22px clamp(12px,4svh,42px);
+  perspective:1100px;
+}
+.credentials-room header,.owl-post header { text-align:center; text-shadow:0 3px 10px #180c05 }
+.credentials-room h2,.owl-post h2 {
+  font:900 clamp(43px,9svh,100px)/1.05 "Harry P",Georgia,serif; color:#ffdda0;
+}
+.credentials-room header p { color:#e6c790; font:italic clamp(15px,2.55svh,26px)/1.15 Georgia,serif; margin-top:3px; }
+.credentials-row {
+  width:min(1240px,94vw); align-self:center; display:grid; grid-template-columns:repeat(3,minmax(0,1fr));
+  align-items:start; gap:clamp(13px,2.3vw,35px); transform-style:preserve-3d;
+}
+.credential-flight { min-width:0; }
+.credential-hover { display:grid; justify-items:center; animation:credential-hover 4.5s ease-in-out infinite; }
+.credential-1 .credential-hover { animation-delay:-1.2s }
+.credential-2 .credential-hover { animation-delay:-2.4s }
+.credential-owl {
+  position:relative; z-index:1; width:93%; height:clamp(90px,24svh,220px); object-fit:contain; object-position:center bottom;
+  filter:drop-shadow(0 7px 9px #09080bd9); transform-origin:center 85%;
+  animation:owl-wings 1.35s ease-in-out infinite;
+}
+.credential-hover figure {
+  position:relative; width:100%; margin-top:-8px; padding:9px 9px 11px;
+  text-align:center; color:#3e250f; border:3px double #9b6229; border-radius:5px;
+  background:radial-gradient(ellipse at center,#fff1cc,#dab077);
+  box-shadow:0 7px 25px #09080ac4,inset 0 0 16px #9662307a;
+}
+.credential-hover figure::before {
+  content:""; position:absolute; left:calc(50% - 20px); top:-28px; width:40px; height:28px;
+  border-inline:2px solid #c79b56; border-radius:5px 5px 1px 1px;
+  filter:drop-shadow(0 1px 1px #271a0e); pointer-events:none;
+}
+.credential-hover a { display:grid; place-items:center; pointer-events:auto; background:#fff8e7 }
+.credential-hover a:focus-visible { outline:3px solid #6c3e17; outline-offset:3px }
+.credential-hover figure img { width:100%; height:clamp(115px,29svh,270px); object-fit:contain; display:block }
+.credential-hover h3 { margin:8px 2px 3px; font:700 clamp(14px,1.5vw,21px)/1.14 Georgia,serif }
+.credential-hover figcaption p { font:600 clamp(11px,1.05vw,14px)/1.23 system-ui,sans-serif }
+.credentials-controls { align-self:end; display:grid; gap:6px; justify-items:center }
+.credentials-controls nav { display:none }
+.owl-continue,.credentials-controls nav button,.post-letter button {
+  pointer-events:auto; position:relative; min-height:43px; padding:5px 14px; border-radius:4px;
+  color:#2e1808; background:linear-gradient(#ffe4a7,#d4a25d); border:1px solid #a97539;
+  font:700 14px/1.2 Georgia,serif;
+}
+@keyframes credential-hover { 50% { translate:0 -7px } }
+@keyframes owl-wings { 50% { transform:perspective(350px) rotateX(-12deg) translateY(-2px) } }
+
+.owl-post {
+  align-content:center; gap:clamp(13px,2.3svh,26px); padding:20px 14px; isolation:isolate;
+}
+.post-letter {
+  position:relative; display:grid; grid-template-columns:1.05fr .95fr; align-items:center;
+  width:min(860px,91vw); min-width:0; padding:clamp(15px,2.5vw,35px);
+  color:#3a2512; border:4px double #9f6e39; border-radius:11px 9px 12px 9px;
+  background:
+    radial-gradient(ellipse at 3% 98%,#99602f45,transparent 45%),
+    linear-gradient(90deg,#f9e5b9,#f2d9a1 49%,#c89d61 52%,#f4d9a1 53%,#e8c688 100%);
+  box-shadow:inset 0 0 30px #86522159,0 17px 42px #0b0609b8;
+}
+.post-letter form { display:grid; gap:8px; min-width:0; position:relative; z-index:1; pointer-events:auto }
+.post-letter label { display:grid; gap:4px; font:700 14px/1.2 Georgia,serif }
+.post-letter :is(input,textarea) {
+  width:100%; min-width:0; color:#2d190d; background:#fff6df;
+  border:1px solid #94693e; border-radius:4px; min-height:34px; padding:6px 8px;
+  font:400 max(16px,1vw)/1.2 system-ui,sans-serif;
+}
+.post-letter textarea { resize:vertical; max-height:26svh }
+.post-letter :is(input,textarea):focus-visible { outline:2px solid #835322; outline-offset:1px }
+.post-letter form [role=status] { font:600 12px/1.28 system-ui,sans-serif; }
+.post-letter form [role=status] a { color:#562b0f; text-decoration:underline }
+.post-letter button:hover,.owl-continue:hover,.credentials-controls nav button:hover { background:#ffe6a7 }
+.owl-post-links {
+  display:flex; flex-wrap:wrap; gap:6px 9px; justify-content:center;
+}
+.owl-post-links a {
+  pointer-events:auto; border:1px solid #93623a; border-radius:4px; background:#eed29c; color:#372111;
+  font:700 13px/1.2 Georgia,serif; padding:8px 12px; min-height:36px;
+}
+.owl-post-links a:hover { background:#ffe4a8 }
+.post-decorations { position:absolute; inset:0; z-index:-1; overflow:hidden }
+.owl-envelope {
+  position:absolute; display:block; aspect-ratio:1.62; border:1px solid #a27036; border-radius:3px;
+  background:linear-gradient(25deg,#d0a466,#f9dfac 75%); box-shadow:0 7px 19px #36200e83;
+}
+.owl-envelope::before {
+  content:""; position:absolute; inset:0; clip-path:polygon(0 0,100% 0,50% 78%);
+  background:linear-gradient(#fbebc8,#e4ba78); filter:drop-shadow(0 2px 0 #ae7846);
+}
+.owl-envelope b { position:absolute; top:53%; left:44%; width:16%; aspect-ratio:1; border-radius:43%;
+  background:radial-gradient(circle,#b13c2b 25%,#7d1a16 71%,#4e1310);
+  box-shadow:0 2px 5px #5d201b; }
+.post-decorations .owl-envelope { width:clamp(37px,7.8vw,135px); animation:post-letter-float 7s ease-in-out infinite alternate; }
+.post-note-one { left:5%; top:34%; rotate:-19deg }
+.post-note-two { right:5%; top:25%; rotate:15deg; animation-delay:-2.7s!important }
+.post-note-three { right:8%; bottom:14%; rotate:-13deg; animation-delay:-4.1s!important }
+@keyframes post-letter-float { to { translate:0 -21px; rotate:8deg } }
+
+.mail-owl-stage { position:absolute; left:56%; right:0; top:15%; bottom:12%; pointer-events:none; }
+.mail-letter-waiting { left:25%; top:49%; width:53%; rotate:-13deg; }
+.mail-letter-waiting.is-collected { animation:post-collected 3s both; }
+.mail-owl-delivery { position:absolute; z-index:2; left:7%; top:2%; width:88%; }
+.mail-owl-delivery img { width:100%; height:auto; animation:owl-wings .7s ease-in-out infinite; }
+.mail-letter-carried { left:38%; top:81%; width:25%; rotate:-8deg; animation:post-carried 3s both; }
+@keyframes post-collected { 0%,38% { opacity:1 } 39%,100% { opacity:0 } }
+@keyframes post-carried { 0%,38% { opacity:0 } 39%,100% { opacity:1 } }
+
+@media (max-width:700px) {
+  .credentials-room,.owl-post { padding-top:max(66px,calc(env(safe-area-inset-top) + 62px)); padding-bottom:12px; }
+  .credentials-room h2,.owl-post h2 { font-size:clamp(40px,11.5vw,58px) }
+  .credentials-row { grid-template-columns:1fr; width:min(356px,92vw) }
+  .credential-flight[data-active="false"] { display:none }
+  .credential-owl { height:min(23svh,190px) }
+  .credential-hover figure img { height:min(31svh,245px) }
+  .credentials-controls nav { display:flex; gap:10px; align-items:center; justify-content:center }
+  .credentials-controls nav button { min-width:46px }
+  .owl-post { align-content:start; gap:12px }
+  .post-letter {
+    grid-template-columns:1fr;
+    background:radial-gradient(ellipse at center,#fae5b5,#e6bf7d);
+    width:min(435px,94vw); padding:13px;
+  }
+  .post-letter form { gap:7px }
+  .post-letter textarea { min-height:72px; max-height:19svh }
+  .owl-post-links a { padding:7px 9px }
+  .mail-owl-stage { left:61%; top:-62px; right:-5px; height:90px; bottom:auto; }
+  .mail-owl-delivery { width:63%; left:17%; }
+  .mail-letter-waiting { width:40%; }
+  .post-note-three { bottom:10%; }
+}
+@media (max-height:650px) {
+  .owl-post { overflow:auto; pointer-events:auto }
+  .credentials-room { padding-bottom:8px }
+  .credential-owl { height:17svh; min-height:54px }
+  .credential-hover figure img { height:23svh; min-height:80px }
+}
+@media (prefers-reduced-motion:reduce) {
+  .credentials-room *,.post-decorations * { animation:none }
+}
