@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react'
 
-export default function ScrollFilm({ time, source, poster, alt, reduced }) {
+export default function ScrollFilm({ time, source, poster, alt, reduced, onFrame }) {
   const videoRef = useRef(null)
 
   useEffect(() => {
@@ -30,9 +30,15 @@ export default function ScrollFilm({ time, source, poster, alt, reduced }) {
     }
   }, [time, reduced])
 
+  function reportFrame(event) {
+    const video = event.currentTarget
+    if (!video.seeking && video.readyState >= 2) onFrame?.(video.currentTime)
+  }
+
   return <>
     <img src={poster} alt={alt} />
     {!reduced && <video ref={videoRef} src={source} poster={poster} preload="auto"
+      onLoadedData={onFrame && reportFrame} onSeeked={onFrame && reportFrame}
       playsInline muted disablePictureInPicture aria-hidden="true" />}
   </>
 }

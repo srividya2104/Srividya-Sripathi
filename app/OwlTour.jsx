@@ -9,22 +9,25 @@ import './owl-tour.css'
 const owl = '/images/messenger-owl.webp'
 const certDoor = '/images/certifications-approach.jpg'
 const contactDoor = '/images/owl-post-door.jpg'
+const postOffice = '/images/owl-post-office.jpg'
 const email = 'srividhya.s2gsecb@gmail.com'
 
 const cert = { start:CERTIFICATIONS_START, open:1.356, openEnd:1.395, inside:1.424, retreat:1.536, outside:1.574, close:1.604 }
-const post = { start:1.744, open:1.750, openEnd:1.780, inside:1.814 }
+const post = {
+  landing:1.659, arrive:1.793, open:1.812, openEnd:1.848, inside:1.884, settle:1.892,
+}
+// Contact's stationary beat and wooden leaves are rendered into the same
+// shot as the walk, with no change of plate at the door.
+const postProgress = [cert.close, post.landing, post.arrive, post.open, post.openEnd, post.inside, post.settle]
+const postFrames = [0, 102, 313, 313, 364, 410, 416]
+const postTimes = postFrames.map(frame => frame / 30)
+const officeFrameTime = 410 / 30
 
 const certShape = {
   opening:'M520 211 C457 250 419 332 414 418 L413 916 628 916 628 418 C621 329 582 250 520 211Z',
   left:'M520 211 C457 250 419 332 414 418 L413 916 520 916Z',
   right:'M520 211 C582 250 621 329 628 418 L628 916 520 916Z',
   hinges:[41.35,62.8],
-}
-const postShape = {
-  opening:'M497 152 C409 216 344 319 338 430 L337 866 655 866 655 430 C651 319 585 214 497 152Z',
-  left:'M497 152 C409 216 344 319 338 430 L337 866 497 867Z',
-  right:'M497 152 C585 214 651 319 655 430 L655 866 497 867Z',
-  hinges:[33.75,65.5],
 }
 
 const credentials = [
@@ -100,7 +103,7 @@ function Credentials({ tour, reduced, goTo, ready }) {
         <span aria-live="polite">{active + 1} / 3</span>
         <button type="button" aria-label="Next certification" onClick={() => setActive((active + 1) % 3)}>→</button>
       </nav>
-      <button className="owl-continue" type="button" onClick={() => goTo(post.inside + .003, 6)}>Continue to The Owl Post ↓</button>
+      <button className="owl-continue" type="button" onClick={() => goTo(post.inside + .003, 9)}>Continue to The Owl Post ↓</button>
     </div>}
   </section>
 }
@@ -125,7 +128,7 @@ function MailOwl({ flight, reduced }) {
 }
 
 function OwlPost({ tour, reduced }) {
-  const [flight, setFlight] = useState(0)
+  const [flight, setFlight] = useState(() => tour.get() >= post.inside + .009 ? 1 : 0)
   const [draft, setDraft] = useState('')
   useMotionValueEvent(tour, 'change', value => {
     if (value >= post.inside + .009) setFlight(number => number || 1)
@@ -171,6 +174,7 @@ export default function OwlTour({ tour, reduced, goTo }) {
   const [showCredentials, setShowCredentials] = useState(false)
   const [ready, setReady] = useState(false)
   const [showPost, setShowPost] = useState(false)
+  const [officeDecoded, setOfficeDecoded] = useState(false)
   useMotionValueEvent(tour, 'change', t => {
     setShowCredentials(t >= 1.363 && t < (reduced ? 1.515 : 1.549))
     setReady(t >= 1.434 && t < 1.515)
@@ -178,21 +182,22 @@ export default function OwlTour({ tour, reduced, goTo }) {
   })
 
   const visibility = useTransform(tour, t => t >= CERTIFICATIONS_START ? 'block' : 'none')
-  const passage = useTransform(tour, t => t >= cert.close && t < post.start ? 'visible' : 'hidden')
-  const walkTime = useTransform(tour, [cert.close, post.start], [0, 8.75])
+  const passage = useTransform(tour, t => t >= cert.close ? 'visible' : 'hidden')
+  const walkTime = useTransform(tour, postProgress, postTimes)
+  const still = useTransform(tour, t => t < post.landing ? certDoor : t < post.inside ? contactDoor : postOffice)
+  const officeLight = useTransform(tour, t => 1 + .23 * ease(t, post.openEnd, post.inside))
 
   return <motion.div className="owl-tour" style={{ display:visibility }}>
     <OwlPortal tour={tour} reduced={reduced} stage={cert} door={certDoor} image="/images/certifications-gallery.jpg"
       id="certifications" shape={certShape} label="IV · Certifications doorway">
       {showCredentials && <Credentials {...{tour,reduced,goTo,ready}} />}
     </OwlPortal>
-    <motion.div className="owl-passage" style={{ visibility:passage }}>
-      <ScrollFilm time={walkTime} source="/images/certifications-to-contact.mp4" poster={certDoor}
-        alt="Backing away from Certifications, then ascending the Main Staircase and walking toward Contact" reduced={reduced} />
+    <motion.div className="owl-passage" style={{ visibility:passage, '--owl-office-light':officeLight }}>
+      {reduced ? <motion.img src={still} alt="The corridor and the Owl Post" /> :
+        <ScrollFilm time={walkTime} source="/images/certifications-to-contact.mp4" poster={certDoor}
+          onFrame={time => setOfficeDecoded(time >= officeFrameTime)}
+          alt="Walking down the red carpet, stopping at V · Contact, and entering the Owl Post" />}
     </motion.div>
-    <OwlPortal tour={tour} reduced={reduced} stage={post} door={contactDoor} image="/images/owl-post-office.jpg"
-      id="owl-post" shape={postShape} label="V · Contact doorway">
-      {showPost && <OwlPost tour={tour} reduced={reduced} />}
-    </OwlPortal>
+    {showPost && (reduced || officeDecoded) && <OwlPost tour={tour} reduced={reduced} />}
   </motion.div>
 }
