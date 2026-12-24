@@ -1,8 +1,9 @@
 import { motion, useMotionValueEvent, useTransform } from 'framer-motion'
 import { useState } from 'react'
 import { ease } from './potion-timeline'
-import { PROJECTS_START, PROJECT_STORE, PROJECT_EXIT, projectTaps, projects } from './project-timeline'
+import { CORRIDOR_RETURN, EXPERIENCE_START, PROJECTS_START, PROJECT_STORE, PROJECT_EXIT, projectTaps, projects } from './project-timeline'
 import ScrollFilm from './ScrollFilm'
+import TourDoor from './TourDoor'
 import './project-store.css'
 
 const corridor = '/images/castle-landing-wide.jpg'
@@ -14,31 +15,19 @@ const openFinish = .779
 const crossFinish = .797
 const retreat = .937
 
-function ProjectDoor({ angle, depth }) {
-  const left = 'M489 251 C428 286 355 351 340 429'
-  const right = 'M489 251 C551 281 620 351 633 431'
-  const arch = left + 'L336 904 642 918 633 431 C620 351 551 281 489 251Z'
-  const cut = useTransform(angle, a => a ? 'url(#project-wall-cut)' : 'none')
-  const leaves = useTransform(angle, a => a ? 'block' : 'none')
-  const wall = useTransform(depth, d => d >= 1200 ? 'none' : 'block')
-  return <>
-    <svg className="project-defs" width="0" height="0" aria-hidden="true">
-      <defs>
-        {[
-          ['project-wall-cut', 'M0 0H1000V1000H0Z ' + arch],
-          ['project-left-leaf', left + 'L336 904 492 910Z'],
-          ['project-right-leaf', right + 'L642 918 492 910Z'],
-        ].map(([id, d]) => <clipPath id={id} key={id} clipPathUnits="objectBoundingBox">
-          <path d={d} transform="scale(.001)" clipRule="evenodd" />
-        </clipPath>)}
-      </defs>
-    </svg>
-    <motion.div className="project-door-sheet" style={{ z: depth, '--project-hinge': angle }}>
-      <motion.img src={doorway} alt="" className="project-door-left" style={{ display: leaves }} />
-      <motion.img src={doorway} alt="" className="project-door-right" style={{ display: leaves }} />
-      <motion.img src={doorway} alt="II · Projects doorway" style={{ clipPath: cut, display: wall }} />
-    </motion.div>
-  </>
+const doorwayShape = {
+  opening: 'M489 251 C428 286 355 351 340 429 L336 904 642 918 633 431 C620 351 551 281 489 251Z',
+  left: 'M489 251 C428 286 355 351 340 429 L336 904 492 910Z',
+  right: 'M489 251 C551 281 620 351 633 431 L642 918 492 910Z',
+  hinges: [33.8, 63.8],
+}
+
+const returnDoorway = '/images/projects-return-start.jpg'
+const returnDoorwayShape = {
+  opening: 'M489 197 C430 218 380 290 362 397 L361 913 610 914 607 397 C596 298 546 223 489 197Z',
+  left: 'M489 197 C430 218 380 290 362 397 L361 913 489 914Z',
+  right: 'M489 197 C546 223 596 298 607 397 L610 914 489 914Z',
+  hinges: [36.1, 60.9],
 }
 
 function activeProject(progress) {
@@ -154,28 +143,27 @@ function ProjectCarousel({ index, tour, reduced }) {
 export default function ProjectStore({ tour, reduced, goTo }) {
   const [index, setIndex] = useState(() => activeProject(tour.get()))
   const [inside, setInside] = useState(false)
+  const [returning, setReturning] = useState(() => tour.get() >= retreat)
   useMotionValueEvent(tour, 'change', t => {
     setIndex(activeProject(t))
     setInside(t >= PROJECT_STORE && t < retreat)
+    setReturning(t >= retreat)
   })
-  const display = useTransform(tour, t => t >= PROJECTS_START ? 'block' : 'none')
+  const display = useTransform(tour, t => t >= PROJECTS_START && t < EXPERIENCE_START ? 'block' : 'none')
   const threshold = useTransform(tour, t => t >= doorAppear && t < PROJECT_EXIT)
   const roomVisibility = useTransform(threshold, x => x ? 'visible' : 'hidden')
   const approachDisplay = useTransform(tour, t => t < doorAppear ? 'block' : 'none')
   const approachTime = useTransform(tour, t => 6.25 * Math.min(1, Math.max(0, (t - PROJECTS_START) / (doorAppear - PROJECTS_START))))
   const landing = useTransform(tour, t => t >= PROJECT_EXIT ? 'visible' : 'hidden')
-  const exitTurn = useTransform(tour, t => ease(t, .976, 1))
-  const corridorCamera = useTransform(exitTurn, turn => {
-    if (reduced) return 'none'
-    return `translateX(${turn * -22}%) scale(${1 + turn * .55}) rotateY(${turn * -13}deg)`
-  })
-  const crossing = useTransform(tour, t => ease(t, .779, crossFinish) * (1 - ease(t, retreat, .952)))
+  const returnTime = useTransform(tour, [PROJECT_EXIT, CORRIDOR_RETURN], [0, 6.25])
+  const returnCoverage = useTransform(returnTime, time => 1 - ease(time, 5.1, 6.25))
+  const crossing = useTransform(tour, t => ease(t, .779, crossFinish) * (1 - ease(t, retreat, .958)))
   const gate = useTransform([threshold, crossing], ([visible, t]) => visible && t < (reduced ? .5 : .997) ? 'block' : 'none')
   const angle = useTransform(tour, t => {
-    const amount = ease(t, .764, openFinish) * (1 - ease(t, .951, PROJECT_EXIT))
+    const amount = ease(t, .764, openFinish) * (1 - ease(t, .958, .967))
     return reduced ? (amount > .5 ? 82 : 0) : amount * 82
   })
-  const depth = useTransform(crossing, t => reduced ? 0 : 1335 * t)
+  const depth = useTransform(crossing, walk => reduced ? 0 : 1335 * walk)
   const roomDepth = useTransform(crossing, t => reduced ? 'none' : `translateZ(${-118 + 118 * t}px)`)
   const next = index + 1
   return <motion.div className="project-tour" style={{ display }}>
@@ -183,14 +171,19 @@ export default function ProjectStore({ tour, reduced, goTo }) {
       <ScrollFilm time={approachTime} source="/images/skills-to-projects.mp4"
         poster="/images/skills-landing-door.jpg" alt="Turning right from Skills to the adjacent Projects door" reduced={reduced} />
     </motion.div>
-    <motion.div className="project-landing" style={{ visibility: landing }}>
-      <motion.img src={corridor} alt="Wide view of the Upper Castle Corridor" style={{ transform: corridorCamera }} />
+    <motion.div className="project-landing" style={{ visibility: landing, '--return-coverage': returnCoverage }}>
+      {reduced ? <img src={corridor} alt="Wide view of the Upper Castle Corridor" /> :
+        <div className="project-return-shot">
+          <ScrollFilm time={returnTime} source="/images/projects-corridor-return.mp4"
+            poster={returnDoorway} alt="Backing away from Projects and turning toward the Upper Castle Corridor" />
+        </div>}
     </motion.div>
     <motion.div className="project-interior" style={{ visibility: roomVisibility, transform: roomDepth }}>
       <img src={store} alt="Candlelit Gothic project showroom" />
     </motion.div>
     <motion.div className="project-threshold" style={{ display: gate }}>
-      <ProjectDoor angle={angle} depth={depth} />
+      <TourDoor id="projects" image={returning ? returnDoorway : doorway} label="II · Projects doorway"
+        shape={returning ? returnDoorwayShape : doorwayShape} angle={angle} depth={depth} />
     </motion.div>
     {inside && <section className="project-store" aria-labelledby="project-store-heading">
       <header><h2 id="project-store-heading">The Room of Requirement</h2><p>Featured Projects</p></header>
@@ -203,7 +196,7 @@ export default function ProjectStore({ tour, reduced, goTo }) {
       <Wand tour={tour} reduced={reduced} />
       <nav className="project-controls" aria-label="Project tour">
         <span>{index < 0 ? 'Ready to cast' : `Project ${index + 1} of ${projects.length}`}</span>
-        <button type="button" onClick={() => goTo(next < projects.length ? projectTaps[next] + .002 : .973)}>
+        <button type="button" onClick={() => next < projects.length ? goTo(projectTaps[next] + .002) : goTo(CORRIDOR_RETURN + .002, 4.2)}>
           {index < 0 ? 'Cast the first spell' : next < projects.length ? 'Reveal next project' : 'Exit to the corridor'}
         </button>
       </nav>

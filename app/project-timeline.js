@@ -1,7 +1,10 @@
 export const SKILLS_START = .483
 export const PROJECTS_START = .73
 export const PROJECT_STORE = .797
-export const PROJECT_EXIT = .959
+export const PROJECT_EXIT = .978
+export const CORRIDOR_RETURN = 1.040
+export const EXPERIENCE_START = 1.057
+export const TOUR_LENGTH = 1.345
 
 export const projects = [
   {

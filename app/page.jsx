@@ -3,9 +3,10 @@
 import { useEffect, useRef, useState } from 'react'
 import SkillsCorridor from './SkillsCorridor'
 import ProjectStore from './ProjectStore'
+import ExperienceRoom from './ExperienceRoom'
 import Approach from './Approach'
-import { fromSkillsProgress, PROJECTS_START, PROJECT_STORE, SKILLS_START } from './project-timeline'
-import { motion, useScroll, useTransform, useSpring, useReducedMotion, useMotionValue, useMotionValueEvent } from 'framer-motion'
+import { fromSkillsProgress, PROJECTS_START, PROJECT_STORE, SKILLS_START, TOUR_LENGTH } from './project-timeline'
+import { animate, motion, useScroll, useTransform, useSpring, useReducedMotion, useMotionValue, useMotionValueEvent } from 'framer-motion'
 
 function Artwork({ name }) {
   return ['dark', 'light'].map(mode => (
@@ -52,8 +53,8 @@ const POTION_SPACING = [.745,.942].map(fromSkillsProgress)
 function mobileStops({ start, height, extra }) {
   const base = start/ABOUT_STOP
   return {
-    pixels:[0,start,start+height,base*POTION_SPACING[0]+height,base*POTION_SPACING[1]+height+extra,base+height+extra],
-    timeline:[0,ABOUT_STOP,ABOUT_STOP,...POTION_SPACING,1],
+    pixels:[0,start,start+height,base*POTION_SPACING[0]+height,base*POTION_SPACING[1]+height+extra,base*TOUR_LENGTH+height+extra],
+    timeline:[0,ABOUT_STOP,ABOUT_STOP,...POTION_SPACING,TOUR_LENGTH],
   }
 }
 
@@ -121,6 +122,7 @@ export default function Portfolio() {
   const reduced = useReducedMotion()
   const { scrollY, scrollYProgress } = useScroll()
   const mobileTrack = useRef(null)
+  const scrollGuide = useRef(null)
   const layout = useMotionValue(null)
   const [mobile, setMobile] = useState(false)
   useEffect(()=>{
@@ -131,7 +133,7 @@ export default function Portfolio() {
       if(!start) { layout.set(null); return }
       const height=track.children[1].offsetHeight
       const base=start/ABOUT_STOP
-      layout.set({start,height,extra:Math.max(0,document.documentElement.scrollHeight-innerHeight-base-height)})
+      layout.set({start,height,extra:Math.max(0,document.documentElement.scrollHeight-innerHeight-base*TOUR_LENGTH-height)})
     }
     const observer=new ResizeObserver(measure)
     observer.observe(track)
@@ -140,18 +142,36 @@ export default function Portfolio() {
     return ()=>{ observer.disconnect(); window.removeEventListener('resize',measure) }
   },[layout])
   const mapped = useTransform([scrollY,scrollYProgress,layout],([y,p,mobileLayout])=>{
-    if(!mobileLayout) return p
+    if(!mobileLayout) return p * TOUR_LENGTH
     const {pixels,timeline}=mobileStops(mobileLayout)
     return interpolate(y,pixels,timeline)
   })
-  function goTo(fraction) {
+  useEffect(() => {
+    const stop = () => scrollGuide.current?.stop()
+    window.addEventListener('wheel', stop, { passive:true })
+    window.addEventListener('touchstart', stop, { passive:true })
+    return () => {
+      stop()
+      window.removeEventListener('wheel', stop)
+      window.removeEventListener('touchstart', stop)
+    }
+  }, [])
+  function goTo(fraction, duration) {
+    scrollGuide.current?.stop()
     const mobileLayout=layout.get()
-    let top=(document.documentElement.scrollHeight-innerHeight)*fraction
+    let top=(document.documentElement.scrollHeight-innerHeight)*fraction/TOUR_LENGTH
     if(mobileLayout) {
       const {pixels,timeline}=mobileStops(mobileLayout)
       top=interpolate(fraction,timeline,pixels)
     }
-    window.scrollTo({top,behavior:reduced?'instant':'smooth'})
+    if (duration && !reduced) {
+      scrollGuide.current = animate(window.scrollY, top, {
+        duration, ease:'easeInOut',
+        onUpdate: position => window.scrollTo({ top:position, behavior:'instant' }),
+      })
+    } else {
+      window.scrollTo({top,behavior:reduced?'instant':'smooth'})
+    }
   }
   const smooth = useSpring(mapped, { stiffness: 78, damping: 18, mass: 1, restDelta: .00001, restSpeed: .0001 })
   const tour = reduced ? mapped : smooth
@@ -222,6 +242,7 @@ export default function Portfolio() {
       <SkillsCorridor tour={skillsTour} reduced={reduced} goTo={t => goTo(fromSkillsProgress(t))}/>
     </motion.div>
     <ProjectStore tour={tour} reduced={reduced} goTo={goTo}/>
+    <ExperienceRoom tour={tour} reduced={reduced} goTo={goTo}/>
   </main>
     <div ref={mobileTrack} className="mobile-tour-track">
       <div className="mobile-tour-lead" aria-hidden="true"/>

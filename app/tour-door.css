@@ -1,0 +1,10 @@
+.tour-door-defs { position:absolute }
+.tour-door-sheet {
+  position:absolute; left:50%; top:50%;
+  width:max(100cqw, 100cqh * 16 / 9); aspect-ratio:16/9;
+  translate:-50% -50%; transform-style:preserve-3d;
+}
+.tour-door-sheet img { position:absolute; inset:0; width:100%; height:100%; backface-visibility:hidden }
+.tour-door-leaf { transform:rotateY(calc(var(--hinge) * var(--swing) * 1deg)) }
+.tour-door-left { --swing:1 }
+.tour-door-right { --swing:-1 }

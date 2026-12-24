@@ -4,29 +4,13 @@
 }
 .project-tour { overflow:hidden; background:#15100e; perspective:1200px; container-type:size }
 .project-landing,.project-interior { overflow:hidden }
-.project-approach :is(img,video) { position:absolute; inset:0; width:100%; height:100%; object-fit:cover }
+.project-return-shot,.project-return-shot :is(img,video),.project-approach :is(img,video) {
+  position:absolute; inset:0; width:100%; height:100%; object-fit:cover;
+}
 .project-landing img,.project-interior img { width:100%; height:100%; object-fit:cover }
-.project-landing img { transform-origin:center center }
 .project-interior { inset:-6% }
 .day .project-interior img { filter:brightness(1.18) }
 .project-threshold { transform-style:preserve-3d; z-index:1; pointer-events:none }
-.project-door-sheet {
-  position:absolute; left:50%; top:50%;
-  width:max(100vw, 100cqh * 16 / 9); aspect-ratio:16/9;
-  translate:-50% -50%; transform-style:preserve-3d;
-}
-.project-door-sheet img { position:absolute; inset:0; width:100%; height:100%; backface-visibility:hidden }
-.project-door-left {
-  transform-origin:33.8% center;
-  transform:rotateY(calc(var(--project-hinge) * 1deg));
-  clip-path:url(#project-left-leaf);
-}
-.project-door-right {
-  transform-origin:63.8% center;
-  transform:rotateY(calc(var(--project-hinge) * -1deg));
-  clip-path:url(#project-right-leaf);
-}
-.project-defs { position:absolute }
 .project-store {
   display:grid; grid-template-rows:auto minmax(0,1fr) auto; justify-items:center;
   z-index:2; text-align:center; color:#f7deb0;
@@ -128,7 +112,12 @@
 }
 @keyframes project-candle-float { to { translate:0 -13px } }
 @media (max-width:660px) and (orientation:portrait) {
-  .project-landing img { object-fit:contain }
+  .project-landing > img { object-fit:contain }
+  .project-return-shot {
+    inset:auto; left:50%; top:50%; translate:-50% -50%;
+    width:max(100%,calc(100cqh * 16 / 9 * var(--return-coverage)));
+    height:auto; aspect-ratio:16/9;
+  }
   .project-store { padding:max(12svh,74px) 14px max(3svh,14px) }
   .project-store h2 { font-size:clamp(32px,10vw,56px) }
   .project-display { width:min(calc(100% - 28px),440px); top:54% }
