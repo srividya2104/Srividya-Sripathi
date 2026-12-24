@@ -42,7 +42,7 @@
 @media (max-width:480px) and (orientation:portrait) {
   .skills-walk-detail {
     inset:auto; top:50%; left:var(--portrait-framing);
-    width:max(100%,calc(100cqh * 16 / 9 * var(--portrait-coverage)));
+    width:max(100%,calc(100cqh * 16 / 9));
     aspect-ratio:16/9;
     translate:calc(-1 * var(--portrait-framing)) -50%;
   }
@@ -171,3 +171,5 @@
   .potion-vapor i { opacity:0 }
 }
 
+
+.skills-landing-picture { position:absolute; inset:0 }

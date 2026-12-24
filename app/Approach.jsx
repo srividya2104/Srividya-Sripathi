@@ -32,7 +32,8 @@ void main(){
   // Aim toward the center of the tall doorway before crossing its plane.
   // As the opening passes around the lens, the threshold drops out below.
   float sightline = mix(.5,.784,travel);
-  vec2 p = screen - vec2(.5,.5+(.9-sightline)/max(distanceLeft,.001));
+  float portraitLift = (1.-smoothstep(.6,1.,aspect))*.065*(1.-travel);
+  vec2 p = screen - vec2(.5,.5+(.9-sightline)/max(distanceLeft,.001)+portraitLift);
   p.x *= min(1.,aspect/1.77683);
   p.y += (screen.y-.5)*(min(1.,1.77683/aspect)-1.);
   p.y += .003*stride;
@@ -217,6 +218,3 @@ export default function Approach({progress,reduced,light}) {
     </motion.h1>
   </div>
 }
-
-
-

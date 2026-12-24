@@ -100,8 +100,11 @@ export default function SkillsCorridor({ tour, reduced, goTo }) {
       <motion.div className="skills-hall-view" style={{
         visibility: landingVisibility, '--portrait-framing': portraitFraming, '--portrait-coverage': portraitCoverage,
       }}>
-        {reduced ? <img className="skills-wide-landing" src={wideLandingArtwork}
-          alt="The full Upper Castle Corridor and all its doorways" /> :
+        {reduced ? <picture className="skills-landing-picture">
+          <source media="(max-width:480px) and (orientation:portrait)" srcSet="/images/landing-portrait.jpg" />
+          <img className="skills-wide-landing" src={wideLandingArtwork}
+            alt="The Upper Castle Corridor" />
+        </picture> :
           <div className="skills-walk-detail">
             <ScrollFilm time={filmTime} source="/images/skills-landing-walk.mp4" poster={wideLandingArtwork}
               alt="Walking up the Upper Castle Corridor landing and turning left toward Skills" reduced={reduced} />

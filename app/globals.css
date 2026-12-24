@@ -254,3 +254,18 @@ svg { fill:none; stroke:currentColor; stroke-width:1.5; stroke-linecap:round; st
 @media(max-aspect-ratio:4/5) {
   .castle-name { top:7%; font-size:clamp(39px,14vw,70px) }
 }
+@media (max-width:480px) and (orientation:portrait) {
+  .about-mobile {
+    top:calc(var(--mobile-theme-top) + var(--mobile-theme-size) + 7px);
+    bottom:calc(env(safe-area-inset-bottom, 0px) + 8px);
+    height:fit-content;
+    max-height:calc(100dvh - var(--mobile-theme-top) - var(--mobile-theme-size) - 15px - env(safe-area-inset-bottom, 0px));
+    margin-block:auto;
+    overflow-y:auto;
+    overscroll-behavior-y:auto;
+    scrollbar-width:thin;
+    scrollbar-color:#a77939 transparent;
+  }
+  .approach img { object-position:50% 25% }
+  .skills-hall-view .skills-wide-landing { object-fit:cover }
+}
