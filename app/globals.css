@@ -178,17 +178,22 @@ svg { fill:none; stroke:currentColor; stroke-width:1.5; stroke-linecap:round; st
   .mobile-about-pause { height:85svh }
   .mobile-tour-tail { height:2772.5vh }
   .about-mobile {
-    display:block; position:absolute; inset:auto 10px auto;
-    top:max(calc(var(--mobile-theme-top) + var(--mobile-theme-size) + 7px),calc(50% - 255px));
-    transform:none; overflow:visible; height:auto; width:auto;
+    --frame-top:calc(var(--mobile-theme-top) + var(--mobile-theme-size) + 7px);
+    --frame-bottom:calc(env(safe-area-inset-bottom, 0px) + 8px);
+    display:block; inset:var(--frame-top) 10px var(--frame-bottom);
+    transform:none; height:fit-content; width:auto; margin-block:auto;
+    max-height:calc(100% - var(--frame-top) - var(--frame-bottom));
+    overflow:auto; scrollbar-width:thin; scrollbar-color:#a77939 transparent;
     padding:12px 13px; font-size:clamp(12px,3.3vw,13px); line-height:1.35;
     border:6px double #a77939; border-radius:8px;
     background:radial-gradient(ellipse at top,#182134,#090e1b 65%);
     box-shadow:inset 0 0 0 1px #e5bb7070, inset 0 0 32px #050814;
   }
   .about-mobile .columns { align-items:stretch; gap:7px }
-  .about-mobile .about-heading { min-height:99px; padding-right:94px }
-  .about-mobile .portrait-slot { position:absolute; width:89px; right:10px; top:8px }
+  .about-mobile .about-heading {
+    display:grid; grid-template-columns:minmax(0,1fr) clamp(58px,19vw,85px);
+    align-items:start; gap:8px; overflow-wrap:anywhere;
+  }
   .about-mobile .portrait {
     width:100%; margin:0; aspect-ratio:9/10; border-radius:46%; overflow:hidden;
     mask-image:radial-gradient(ellipse 57% 59% at 50% 48%,black 69%,transparent 100%);
@@ -216,8 +221,7 @@ svg { fill:none; stroke:currentColor; stroke-width:1.5; stroke-linecap:round; st
 @media (max-width:480px) and (max-height:720px) and (orientation:portrait) {
   .about-mobile { padding:9px 11px; font-size:12px; line-height:1.32 }
   .about-mobile .columns { gap:5px }
-  .about-mobile .about-heading { min-height:92px; padding-right:84px }
-  .about-mobile .portrait-slot { width:79px; top:7px }
+  .about-mobile .about-heading { grid-template-columns:minmax(0,1fr) clamp(54px,17vw,74px) }
   .about-mobile p { margin-top:4px }
   .about-mobile nav { margin-top:4px }
   .about-mobile nav button { min-height:30px }
@@ -235,12 +239,74 @@ svg { fill:none; stroke:currentColor; stroke-width:1.5; stroke-linecap:round; st
 .day .castle-name { filter:drop-shadow(0 2px 0 #573009) drop-shadow(0 3px 2px #301c107f) }
 
 .approach { background:transparent }
-.projected img,.camera:has(.projected) > .entry-fallback { display:none }
+main:has(.projected) .hall,main:has(.projected) .mobile-about-fallback { visibility:hidden }
+main:has(.projected) .skills-handoff { display:none!important }
+main:has(.projected) .project-tour { background:transparent; pointer-events:none }
+main:has(.projected) .project-tour :is(.project-approach,.project-landing,.project-interior,.project-threshold,.project-wand-body,.project-wand-trail,.project-candles) {
+  display:none!important;
+}
+main:has(.projected) .project-wand {
+  bottom:12%; width:min(76vw,810px); translate:-46% 0;
+}
+main:has(.projected) .project-thunder circle { opacity:.24 }
+@media (max-width:660px) and (orientation:portrait) {
+  main:has(.projected) .project-wand { bottom:29%; width:100vw }
+}
+main:has(.projected) :is(.experience-tour,.owl-tour) { background:transparent; pointer-events:none }
+main:has(.projected) :is(.experience-shot,.experience-interior,.experience-gate,.experience-quill,.owl-interior,.owl-gate) {
+  display:none!important;
+}
+main:has(.projected) .experience-content :is(.experience-parchment,button) { pointer-events:auto }
+main:has(.projected) .credentials-room { opacity:var(--castle-credentials) }
+main:has(.projected) .credential-owl { opacity:0 }
+@media (min-width:661px) {
+  main:has(.projected) .post-letter {
+    width:min(930px,91vw); padding:0; border:0;
+    background:none; box-shadow:none;
+  }
+  main:has(.projected) .post-letter form {
+    padding:clamp(16px,2.4vw,32px);
+    border:4px double #9f6e39; border-radius:10px;
+    background:radial-gradient(ellipse at center,#f9e6bf,#e4bd7c);
+    box-shadow:inset 0 0 26px #86522159,0 14px 26px #0b0609a8;
+  }
+}
+.castle-potions { position:absolute; inset:0 }
+.castle-potions .potion-vapor { display:none }
+.projected img,main:has(.projected) .entry-fallback { display:none }
+.projected .castle-about-panel img { display:block }
+.castle-about-panel {
+  position:absolute; inset:0 auto auto 0; transform-origin:top left;
+  background:radial-gradient(ellipse at top,#182337,#090e19 70%);
+}
+.castle-about-panel .about {
+  position:absolute; inset:0; width:100%; height:100%; margin:0;
+  transform:none; max-height:none; padding:16px; pointer-events:auto;
+  font-size:14px; border:0; border-radius:0; box-shadow:none; background:none;
+}
+.castle-about-panel .about[inert] { pointer-events:none }
+.castle-about-panel .portrait img {
+  position:static; width:100%; height:auto;
+}
+.castle-about-panel .columns { display:grid; grid-template-columns:47% 22% 31%; align-items:center }
+.castle-about-panel .stats { height:auto; gap:8px }
+.castle-about-panel .stats li { min-height:7em }
+@media (min-width:481px) {
+  .castle-about-panel .about { line-height:1.32 }
+  .castle-about-panel .about nav { column-gap:.55em; row-gap:.25em }
+  .castle-about-panel .about nav a { padding:.65em .7em }
+}
+@media (max-width:480px) and (orientation:portrait) {
+  .castle-about-panel .about-mobile { padding:9px; font-size:13px }
+  .castle-about-panel .columns { display:flex }
+  .castle-about-panel .portrait img { height:100% }
+  .castle-about-panel .stats li { min-height:0 }
+}
 .projected:after { display:none }
 .castle-name {
-  position:absolute; z-index:1; top:6%; inset-inline:0;
+  position:absolute; z-index:1; top:4.8%; inset-inline:0;
   text-align:center; pointer-events:none;
-  font:900 clamp(42px,min(14vh,13vw),150px)/.83 "Harry P";
+  font:900 clamp(42px,min(9.6svh,13vw),112px)/.83 "Harry P";
   letter-spacing:.035em;
   filter:drop-shadow(0 2px 0 #573009) drop-shadow(0 3px 3px #060307) drop-shadow(0 0 10px #ecab3859);
 }
@@ -255,17 +321,6 @@ svg { fill:none; stroke:currentColor; stroke-width:1.5; stroke-linecap:round; st
   .castle-name { top:7%; font-size:clamp(39px,14vw,70px) }
 }
 @media (max-width:480px) and (orientation:portrait) {
-  .about-mobile {
-    top:calc(var(--mobile-theme-top) + var(--mobile-theme-size) + 7px);
-    bottom:calc(env(safe-area-inset-bottom, 0px) + 8px);
-    height:fit-content;
-    max-height:calc(100dvh - var(--mobile-theme-top) - var(--mobile-theme-size) - 15px - env(safe-area-inset-bottom, 0px));
-    margin-block:auto;
-    overflow-y:auto;
-    overscroll-behavior-y:auto;
-    scrollbar-width:thin;
-    scrollbar-color:#a77939 transparent;
-  }
-  .approach img { object-position:50% 25% }
+  .approach img { height:125%; object-position:center top }
   .skills-hall-view .skills-wide-landing { object-fit:cover }
 }

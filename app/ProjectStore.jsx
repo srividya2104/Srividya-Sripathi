@@ -80,7 +80,7 @@ function Wand({ tour, reduced }) {
       </radialGradient>
     </defs>
     <motion.path className="project-wand-trail" d="M190 36 A66 49 0 1 1 189.9 36" style={{ pathLength: trail }} />
-    <motion.g style={{ x, y, rotate: rotation, originX: '190px', originY: '36px' }}>
+    <motion.g className="project-wand-body" style={{ x, y, rotate: rotation, originX: '190px', originY: '36px' }}>
       <path d="M189 36 Q248 86 324 170 L388 245 Q388 254 375 260 L312 187 Q250 104 189 36Z" fill="url(#project-wand-grain)" stroke="#311508" strokeWidth="2"/>
       <path d="M195 42 Q283 143 369 233 M308 166L325 166 M318 183L337 179 M332 201L349 193 M346 219L363 210 M360 237L377 226 M370 249L384 240"
         fill="none" stroke="#cd9d62" strokeOpacity=".64" strokeWidth="2"/>

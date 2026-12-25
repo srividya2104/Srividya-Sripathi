@@ -86,8 +86,12 @@ function Credential({ item, index, tour, active, reduced, ready }) {
   </motion.article>
 }
 
-function Credentials({ tour, reduced, goTo, ready }) {
-  const [active, setActive] = useState(0)
+function Credentials({ tour, reduced, goTo, ready, activeCredential }) {
+  const [active, setActive] = useState(() => activeCredential.get())
+  function select(index) {
+    setActive(index)
+    activeCredential.set(index)
+  }
   const heading = useTransform(tour, t => t >= 1.408 && t < 1.531 ? 'visible' : 'hidden')
   return <section className="credentials-room" aria-labelledby="credentials-heading">
     <motion.header style={{ visibility:heading }}>
@@ -99,9 +103,9 @@ function Credentials({ tour, reduced, goTo, ready }) {
     </div>
     {ready && <div className="credentials-controls">
       <nav aria-label="Browse certifications">
-        <button type="button" aria-label="Previous certification" onClick={() => setActive((active + 2) % 3)}>←</button>
+        <button type="button" aria-label="Previous certification" onClick={() => select((active + 2) % 3)}>←</button>
         <span aria-live="polite">{active + 1} / 3</span>
-        <button type="button" aria-label="Next certification" onClick={() => setActive((active + 1) % 3)}>→</button>
+        <button type="button" aria-label="Next certification" onClick={() => select((active + 1) % 3)}>→</button>
       </nav>
       <button className="owl-continue" type="button" onClick={() => goTo(post.inside + .003, 9)}>Continue to The Owl Post ↓</button>
     </div>}
@@ -127,7 +131,7 @@ function MailOwl({ flight, reduced }) {
   </div>
 }
 
-function OwlPost({ tour, reduced }) {
+function OwlPost({ tour, reduced, castleReady, mailRequest }) {
   const [flight, setFlight] = useState(() => tour.get() >= post.inside + .009 ? 1 : 0)
   const [draft, setDraft] = useState('')
   useMotionValueEvent(tour, 'change', value => {
@@ -143,13 +147,14 @@ function OwlPost({ tour, reduced }) {
     const url = `mailto:${email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(`${message}\n\nFrom ${name}\n${sender}`)}`
     setDraft(url)
     setFlight(number => number + 1)
+    if(castleReady) mailRequest.set(performance.now()/1000)
     window.location.href = url
   }
   return <section className="owl-post" aria-labelledby="owl-post-heading">
     <header><h2 id="owl-post-heading">The Owl Post</h2></header>
-    <div className="post-decorations" aria-hidden="true">
+    {!castleReady && <div className="post-decorations" aria-hidden="true">
       <Envelope className="post-note-one" /><Envelope className="post-note-two" /><Envelope className="post-note-three" />
-    </div>
+    </div>}
     <div className="post-letter">
       <form onSubmit={prepareLetter} aria-label="Contact Srividya">
         <label>Your name<input name="name" autoComplete="name" maxLength={90} required /></label>
@@ -159,7 +164,7 @@ function OwlPost({ tour, reduced }) {
         <button type="submit">Seal and open email draft <span aria-hidden="true">✉</span></button>
         {draft && <p role="status">Send your letter from your email app. <a href={draft}>Open the draft again</a></p>}
       </form>
-      <MailOwl flight={flight} reduced={reduced} />
+      {!castleReady && <MailOwl flight={flight} reduced={reduced} />}
     </div>
     <nav className="owl-post-links" aria-label="Contact links">
       <a href="https://www.linkedin.com/in/srividya-sripathi-b00703288/" target="_blank" rel="noreferrer">LinkedIn</a>
@@ -170,7 +175,7 @@ function OwlPost({ tour, reduced }) {
   </section>
 }
 
-export default function OwlTour({ tour, reduced, goTo }) {
+export default function OwlTour({ tour, reduced, goTo, activeCredential, castleReady, mailRequest }) {
   const [showCredentials, setShowCredentials] = useState(false)
   const [ready, setReady] = useState(false)
   const [showPost, setShowPost] = useState(false)
@@ -186,18 +191,21 @@ export default function OwlTour({ tour, reduced, goTo }) {
   const walkTime = useTransform(tour, postProgress, postTimes)
   const still = useTransform(tour, t => t < post.landing ? certDoor : t < post.inside ? contactDoor : postOffice)
   const officeLight = useTransform(tour, t => 1 + .23 * ease(t, post.openEnd, post.inside))
+  const castleCredentials = useTransform(tour,t=>ease(t,1.429,1.437)*(1-ease(t,1.515,1.527)))
 
-  return <motion.div className="owl-tour" style={{ display:visibility }}>
+  return <motion.div className="owl-tour" style={{
+    display:visibility,'--castle-credentials':castleCredentials,
+  }}>
     <OwlPortal tour={tour} reduced={reduced} stage={cert} door={certDoor} image="/images/certifications-gallery.jpg"
       id="certifications" shape={certShape} label="IV · Certifications doorway">
-      {showCredentials && <Credentials {...{tour,reduced,goTo,ready}} />}
+      {showCredentials && <Credentials {...{tour,reduced,goTo,ready,activeCredential}} />}
     </OwlPortal>
-    <motion.div className="owl-passage" style={{ visibility:passage, '--owl-office-light':officeLight }}>
+    {!castleReady && <motion.div className="owl-passage" style={{ visibility:passage, '--owl-office-light':officeLight }}>
       {reduced ? <motion.img src={still} alt="The corridor and the Owl Post" /> :
         <ScrollFilm time={walkTime} source="/images/certifications-to-contact.mp4" poster={certDoor}
           onFrame={time => setOfficeDecoded(time >= officeFrameTime)}
           alt="Walking down the red carpet, stopping at V · Contact, and entering the Owl Post" />}
-    </motion.div>
-    {showPost && (reduced || officeDecoded) && <OwlPost tour={tour} reduced={reduced} />}
+    </motion.div>}
+    {showPost && (castleReady || reduced || officeDecoded) && <OwlPost {...{tour,reduced,castleReady,mailRequest}} />}
   </motion.div>
 }

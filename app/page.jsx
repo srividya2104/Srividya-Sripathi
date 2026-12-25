@@ -6,6 +6,8 @@ import ProjectStore from './ProjectStore'
 import ExperienceRoom from './ExperienceRoom'
 import OwlTour from './OwlTour'
 import Approach from './Approach'
+import PotionClassroom from './PotionClassroom'
+import { brewPosition } from './potion-timeline'
 import { fromSkillsProgress, PROJECTS_START, PROJECT_STORE, SKILLS_START, TOUR_LENGTH } from './project-timeline'
 import { animate, motion, useScroll, useTransform, useSpring, useReducedMotion, useMotionValue, useMotionValueEvent } from 'framer-motion'
 
@@ -69,16 +71,20 @@ function interpolate(value, from, to) {
   return to.at(-1)
 }
 
-function About({ active, opacity, mobile = false, goTo }) {
+function About({ active, opacity, mobile = false, projected = false, goTo }) {
   const reduced = useReducedMotion()
-  const chapter = mobile?'chapter-mobile':'chapter'
+  const chapter = projected?'castle-about-title':mobile?'chapter-mobile':'chapter'
+  const portrait = <div className="portrait-slot"><div className="portrait"><img src="/sri.jpeg" alt="Srividya Sripathi"/></div></div>
   return <motion.section style={{opacity}} className={mobile?'about about-mobile':'about'} tabIndex={-1} aria-labelledby={chapter} inert={!active}>
     <div className="columns">
       <article>
         <header className="about-heading">
-        <span className="eyebrow">About Me</span>
-        <h2 id={chapter}>The Mind Behind the Magic</h2>
-        <h3>Jnana Nagavalli Siva Srividya Sripathi</h3>
+          <div>
+            <span className="eyebrow">About Me</span>
+            <h2 id={chapter}>The Mind Behind the Magic</h2>
+            <h3>Jnana Nagavalli Siva Srividya Sripathi</h3>
+          </div>
+          {mobile && portrait}
         </header>
         {mobile ? <>
           <p>I’m a final-year Computer Science and Engineering student specializing in <strong>Cloud Computing at SRM University AP</strong>. I build cloud, machine learning, and full-stack applications that solve practical problems.</p>
@@ -98,7 +104,7 @@ function About({ active, opacity, mobile = false, goTo }) {
           <button onClick={()=>goTo(fromSkillsProgress(.499))}>Continue deeper</button>
         </nav>
       </article>
-      <div className="portrait-slot"><div className="portrait"><img src="/sri.jpeg" alt="Srividya Sripathi"/></div></div>
+      {!mobile && portrait}
       <ul className="stats grid grid-cols-2" aria-label="Highlights">
         {highlights.map(([value,label,detail])=>
           <li key={label} className="border border-amber-400/25">
@@ -178,11 +184,17 @@ export default function Portfolio() {
   const tour = reduced ? mapped : smooth
   const skillsTour = useTransform(tour, [0, SKILLS_START, PROJECTS_START], [0, SKILLS_START, 1])
   const skillsDisplay = useTransform(tour, t => t < PROJECTS_START ? 'block' : 'none')
+  const [castleBrew,setCastleBrew]=useState(0)
+  useMotionValueEvent(skillsTour,'change',t=>setCastleBrew(Math.floor(brewPosition(t))))
   const progress = useTransform(tour,[0,.40],[0,1])
+  const castleProgress = useTransform(tour, t => t/.40)
+  const activeCredential = useMotionValue(0)
+  const mailRequest = useMotionValue(0)
+  const [castleReady,setCastleReady]=useState(false)
   const move = reduced ? 0 : 1
   useMotionValueEvent(tour, 'change', t => {
-    setActive(t >= .39 && t < .46)
-    setMobileAboutActive(t >= .28 && t < .46)
+    setActive(t >= .262 && t < .46)
+    setMobileAboutActive(t >= .262 && t < .46)
     setEnter(t < .036)
   })
 
@@ -212,7 +224,7 @@ export default function Portfolio() {
   })
   // The doors occlude the populated frame until their leaves swing open.
   const aboutOpacity = useTransform(tour,t=>1-range(t,.46,.483))
-  const mobileAboutOpacity = useTransform(tour,t=>range(t,.252,.279)*(1-range(t,.46,.483)))
+  const mobileAboutOpacity = useTransform(tour,t=>range(t,.178,.202)*(1-range(t,.46,.483)))
 
   return <div className={light ? 'day' : ''}>
   <main>
@@ -232,19 +244,25 @@ export default function Portfolio() {
       <motion.div className="entry-fallback absolute inset-0 pointer-events-none" style={{'--walk':walk,'--angle':angle,'--shade':shade,'--doors':doors}}>
         <Doorway/>
       </motion.div>
-      <Approach progress={progress} reduced={reduced} light={light}/>
     </motion.div>
-    {mobile && <About active={mobileAboutActive} opacity={mobileAboutOpacity} mobile goTo={goTo}/>}
+    {mobile && <div className="mobile-about-fallback"><About active={mobileAboutActive} opacity={mobileAboutOpacity} mobile goTo={goTo}/></div>}
+    <Approach progress={castleProgress} reduced={reduced} light={light} activeCredential={activeCredential}
+      mailRequest={mailRequest} onReady={setCastleReady}
+      classroom={<PotionClassroom tour={skillsTour} reduced={reduced} active={castleBrew}
+        goTo={t=>goTo(fromSkillsProgress(t))} headingId="castle-potions-title"/>}>
+      <About active={active} opacity={aboutOpacity} mobile={mobile} projected goTo={goTo}/>
+    </Approach>
     <motion.button style={{opacity:hint}} inert={!enter} className="hint" onClick={()=>goTo(mobile?ABOUT_STOP:.415)}>
       Scroll to Enter
       <svg width="20" height="24" viewBox="0 0 20 24"><path d="M10 2v19m-6-6 6 6 6-6"/></svg>
     </motion.button>
-    <motion.div className="absolute inset-0" style={{ display: skillsDisplay }}>
+    <motion.div className="absolute inset-0 skills-handoff" style={{ display: skillsDisplay }}>
       <SkillsCorridor tour={skillsTour} reduced={reduced} goTo={t => goTo(fromSkillsProgress(t))}/>
     </motion.div>
     <ProjectStore tour={tour} reduced={reduced} goTo={goTo}/>
     <ExperienceRoom tour={tour} reduced={reduced} goTo={goTo}/>
-    <OwlTour tour={tour} reduced={reduced} goTo={goTo}/>
+    <OwlTour tour={tour} reduced={reduced} goTo={goTo} activeCredential={activeCredential}
+      castleReady={castleReady} mailRequest={mailRequest}/>
   </main>
     <div ref={mobileTrack} className="mobile-tour-track">
       <div className="mobile-tour-lead" aria-hidden="true"/>

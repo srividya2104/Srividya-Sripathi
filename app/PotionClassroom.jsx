@@ -50,12 +50,12 @@ function Potion({brew,index,tour,reduced}) {
   </motion.div>
 }
 
-export default function PotionClassroom({tour,reduced,active,goTo}) {
+export default function PotionClassroom({tour,reduced,active,goTo,headingId='potion-title'}) {
   const opacity=useTransform(tour,t=>ease(t,BREW_START-.014,BREW_START)*(1-ease(t,BREW_END,BREW_END+.018)))
   const visibility=useTransform(opacity,x=>x>.005?'visible':'hidden')
-  return <motion.section className="potion-classroom" aria-labelledby="potion-title" style={{opacity,visibility}}>
+  return <motion.section className="potion-classroom" aria-labelledby={headingId} style={{opacity,visibility}}>
     <header className="classroom-heading">
-      <h2 id="potion-title" className="classroom-title">The Potions Classroom</h2>
+      <h2 id={headingId} className="classroom-title">The Potions Classroom</h2>
       <p className="classroom-subtitle">Brewing My Technical Expertise</p>
     </header>
     {brews.map((brew,index)=><Potion key={brew.name} {...{brew,index,tour,reduced}}/>)}

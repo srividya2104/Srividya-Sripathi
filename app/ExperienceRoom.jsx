@@ -125,7 +125,7 @@ export default function ExperienceRoom({ tour, reduced, goTo }) {
   const depth = useTransform(crossing, walk => reduced ? 0 : 1370 * walk)
   const roomDepth = useTransform(crossing, walk => reduced ? 'none' : `translateZ(${-105 + 105 * walk}px)`)
 
-  return <motion.div className="experience-tour" style={{ display: visible }}>
+  return <motion.div className="experience-tour" style={{ display:visible }}>
     <motion.div className="experience-shot experience-approach" style={{
       visibility: approach, '--approach-coverage': portraitCoverage,
     }}>
