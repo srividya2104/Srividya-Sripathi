@@ -2,10 +2,12 @@ import { TOUR_LENGTH } from './project-timeline'
 
 const storageKey = 'castle-tour-position'
 
+function isReload() {
+  return performance.getEntriesByType('navigation')[0]?.type === 'reload'
+}
+
 function readSavedPosition(key, length) {
   try {
-    const navigation = performance.getEntriesByType('navigation')[0]
-    if (navigation?.type !== 'reload') return null
     const position = JSON.parse(sessionStorage.getItem(key))
     if (position?.path === location.pathname && Number.isFinite(position.top) &&
         Number.isFinite(position.maximum) && Number.isFinite(position.tour) &&
@@ -19,7 +21,7 @@ function readSavedPosition(key, length) {
 }
 
 export function readTourPosition() {
-  return readSavedPosition(storageKey, TOUR_LENGTH)
+  return isReload() ? readSavedPosition(storageKey, TOUR_LENGTH) : null
 }
 
 export function saveTourPosition(tour, top, maximum) {
@@ -30,18 +32,19 @@ export function saveTourPosition(tour, top, maximum) {
   }
 }
 
-// Run before the entrance can paint on a reload inside the tour.
+// Show the same loading screen before the castle can paint on any reload.
 export const prepareTourRefresh = `
 (() => {
-  const position = (${readSavedPosition.toString()})(${JSON.stringify(storageKey)}, ${TOUR_LENGTH});
-  if (!position || position.tour < .015) return;
+  if (!(${isReload.toString()})()) return;
   const root = document.documentElement;
   root.dataset.tourRestoring = '';
+  setTimeout(() => delete root.dataset.tourRestoring, 12000);
+  const position = (${readSavedPosition.toString()})(${JSON.stringify(storageKey)}, ${TOUR_LENGTH});
+  if (!position) return;
   const previous = history.scrollRestoration;
   history.scrollRestoration = 'manual';
   addEventListener('pageshow', () => setTimeout(() => {
     history.scrollRestoration = previous;
   }, 0), { once: true });
-  setTimeout(() => delete root.dataset.tourRestoring, 12000);
 })();
 `
