@@ -1,4 +1,5 @@
 import { Cinzel_Decorative } from 'next/font/google'
+import { prepareTourRefresh } from './tour-refresh'
 import './globals.css'
 
 const cinzel = Cinzel_Decorative({
@@ -11,7 +12,14 @@ export const metadata = {
 }
 
 export default function Layout({ children }) {
-  return <html lang="en" className={cinzel.variable}>
-    <body className="overflow-x-hidden bg-[#060912] text-[#ffedc8]">{children}</body>
+  return <html lang="en" className={cinzel.variable} suppressHydrationWarning>
+    <body className="overflow-x-hidden bg-[#060912] text-[#ffedc8]">
+      <script dangerouslySetInnerHTML={{__html:prepareTourRefresh}} />
+      <div className="tour-restoring" role="status">
+        <span className="tour-restoring-art" aria-hidden="true" />
+        <span>Restoring your place in the castle…</span>
+      </div>
+      {children}
+    </body>
   </html>
 }

@@ -11,22 +11,29 @@ function stoneTexture() {
   const image = context.createImageData(512, 512)
   const cells = [8, 32, 128].map(size => ({
     size, values: Float32Array.from({length:size*size}, () => Math.random()),
+    index: Int16Array.from({length:512},(_,coordinate)=>Math.floor(coordinate*size/512)),
+    blend: Float32Array.from({length:512},(_,coordinate)=>{
+      const cell=coordinate*size/512
+      return smooth(0,1,cell-Math.floor(cell))
+    }),
   }))
+  const pixels=image.data
   for (let y = 0; y < 512; y++) {
     for (let x = 0; x < 512; x++) {
       const grain = Math.random()
       let value = 137 + 24 * grain - (grain < .023 ? 46 : 0)
-      cells.forEach(({size,values},level)=>{
-        const u=x*size/512, v=y*size/512
-        const i=Math.floor(u), j=Math.floor(v)
-        const tx=smooth(0,1,u-i), ty=smooth(0,1,v-j)
-        const at=(dx:number,dy:number)=>values[(j+dy)%size*size+(i+dx)%size]
-        const a=THREE.MathUtils.lerp(at(0,0),at(1,0),tx)
-        const b=THREE.MathUtils.lerp(at(0,1),at(1,1),tx)
+      for(let level=0;level<cells.length;level++){
+        const {size,values,index,blend}=cells[level]
+        const i=index[x], next=(i+1)%size, j=index[y]
+        const top=j*size, bottom=((j+1)%size)*size
+        const tx=blend[x],ty=blend[y]
+        const a=THREE.MathUtils.lerp(values[top+i],values[top+next],tx)
+        const b=THREE.MathUtils.lerp(values[bottom+i],values[bottom+next],tx)
         value+=(THREE.MathUtils.lerp(a,b,ty)-.5)*(55-level*14)
-      })
+      }
       const index = (y * 512 + x) * 4
-      image.data.set([value, value, value, 255], index)
+      pixels[index]=pixels[index+1]=pixels[index+2]=value
+      pixels[index+3]=255
     }
   }
   context.putImageData(image, 0, 0)
@@ -34,6 +41,46 @@ function stoneTexture() {
   texture.wrapS = texture.wrapT = THREE.RepeatWrapping
   texture.anisotropy = 4
   return texture
+}
+
+// Batch only static, opaque objects that already share geometry and material.
+// Keep the groups spatially bounded so the renderer can cull them as before.
+function batchStaticMeshes(root:THREE.Object3D,recursive=false) {
+  root.updateWorldMatrix(true,true)
+  const rootInverse=new THREE.Matrix4().copy(root.matrixWorld).invert()
+  const transform=new THREE.Matrix4()
+  const groups=new Map<string,THREE.Mesh[]>()
+  const batches:THREE.InstancedMesh[]=[]
+  function collect(object:THREE.Object3D) {
+    if(!(object instanceof THREE.Mesh)||object instanceof THREE.InstancedMesh||!object.visible) return
+    const material=object.material
+    if(Array.isArray(material)||material.transparent||material.opacity!==1||object.renderOrder!==0) return
+    transform.multiplyMatrices(rootInverse,object.matrixWorld)
+    const x=transform.elements[12], z=transform.elements[14]
+    const key=[object.geometry.id, material.id, object.castShadow, object.receiveShadow,
+      Math.floor(x/9),Math.floor(z/9)].join('/')
+    const members=groups.get(key)
+    if(members) members.push(object)
+    else groups.set(key,[object])
+  }
+  if(recursive) root.traverse(collect)
+  else root.children.forEach(collect)
+  for(const members of groups.values()){
+    if(members.length<3) continue
+    const shared=members[0]
+    const batch=new THREE.InstancedMesh(shared.geometry,shared.material,members.length)
+    batch.castShadow=shared.castShadow
+    batch.receiveShadow=shared.receiveShadow
+    for(let i=0;i<members.length;i++){
+      const member=members[i]
+      batch.setMatrixAt(i,transform.multiplyMatrices(rootInverse,member.matrixWorld))
+      member.removeFromParent()
+    }
+    batch.computeBoundingSphere()
+    root.add(batch)
+    batches.push(batch)
+  }
+  return batches
 }
 
 const flameVertex = `
@@ -94,6 +141,7 @@ export function createCastleScene(canvas: HTMLCanvasElement) {
   const cube = new THREE.BoxGeometry()
   const materials = new Set<THREE.Material>([stone,trim,mortar,wood,iron,brass,earth])
   const geometries = new Set<THREE.BufferGeometry>([cube])
+  const instanceBatches:THREE.InstancedMesh[]=[]
 
   function mesh(geometry: THREE.BufferGeometry, material: THREE.Material, x=0, y=0, z=0, parent: THREE.Object3D=scene) {
     geometries.add(geometry)
@@ -421,11 +469,9 @@ export function createCastleScene(canvas: HTMLCanvasElement) {
   }
   const textures:THREE.Texture[]=[]
   const velvet=new THREE.MeshStandardMaterial({color:0x621c22,bumpMap:texture,bumpScale:.024,roughness:.94})
-  const portraitMap=new THREE.TextureLoader().load('/about-frame-bg.jpg')
+  const portraitMap=new THREE.TextureLoader().load('/images/wall-portrait.png')
   textures.push(portraitMap)
   portraitMap.colorSpace=THREE.SRGBColorSpace
-  portraitMap.repeat.set(38/1672,100/941)
-  portraitMap.offset.set(232/1672,1-469/941)
   const painting=new THREE.MeshStandardMaterial({map:portraitMap,roughness:.9})
   const paintedPanel=new THREE.PlaneGeometry(.63,.98)
   const shield=new THREE.Shape()
@@ -651,6 +697,7 @@ export function createCastleScene(canvas: HTMLCanvasElement) {
   box(0,7.25,-galleryDepth/2,galleryWidth,.47,galleryDepth,stone,gallery)
   box(0,3.55,-galleryDepth,galleryWidth,7.12,.30,stone,gallery)
   const galleryTiles=new THREE.InstancedMesh(cube,stone,160)
+  instanceBatches.push(galleryTiles)
   for(let i=0;i<160;i++){
     dummy.position.set((i%10-4.5)*.91,-.073,-.51-Math.floor(i/10))
     dummy.scale.set(.88,.14,.97);dummy.updateMatrix()
@@ -757,6 +804,7 @@ export function createCastleScene(canvas: HTMLCanvasElement) {
     box((half+right)/2,3.50,-.70,half-right,7,.49,stone,room)
     const rows=15, backColumns=Math.ceil(width), sideColumns=Math.ceil(depth)
     const tiles=new THREE.InstancedMesh(cube,stone,rows*(backColumns+2*sideColumns))
+    instanceBatches.push(tiles)
     let tile=0
     for(let row=0;row<rows;row++){
       const y=.23+row*.46
@@ -788,6 +836,7 @@ export function createCastleScene(canvas: HTMLCanvasElement) {
       }
     }
     const floor=new THREE.InstancedMesh(cube,trim,Math.ceil(width)*Math.ceil(depth))
+    instanceBatches.push(floor)
     for(let row=0;row<Math.ceil(depth);row++){
       for(let col=0;col<Math.ceil(width);col++){
         dummy.position.set((col+.5)*width/Math.ceil(width)-half,-.079,-(row+.5)*depth/Math.ceil(depth))
@@ -925,16 +974,16 @@ export function createCastleScene(canvas: HTMLCanvasElement) {
     mesh(new THREE.ConeGeometry(.063,.144,8),brass,0,.30,.315,bird).rotation.z=Math.PI
     return {bird,wings}
   }
+  const certificateMaterials:THREE.MeshBasicMaterial[]=[]
   const owls=owlTones.map((colors,index)=>{
     const {bird,wings}=buildOwl(certRoom,colors)
     const credential=new THREE.Group()
     bird.add(credential)
     credential.position.set(0,-1.12,.21)
-    const art=new THREE.TextureLoader().load(['/images/aws.jpg','/images/sap.jpg','/images/java.jpg'][index])
-    art.colorSpace=THREE.SRGBColorSpace
-    textures.push(art)
+    const artwork=new THREE.MeshBasicMaterial({color:0xfff3da})
+    certificateMaterials.push(artwork)
     box(0,0,0,1.96,1.10,.055,paperMaterial,credential)
-    mesh(new THREE.PlaneGeometry(1.78,.95),new THREE.MeshBasicMaterial({map:art}),0,0,.031,credential)
+    mesh(new THREE.PlaneGeometry(1.78,.95),artwork,0,0,.031,credential)
     for(const side of [-1,1]){
       box(side*.133,.59,-.018,.022,.21,.02,brass,credential)
       box(side*.972,0,.032,.029,1.10,.021,darkGold,credential)
@@ -1029,6 +1078,7 @@ export function createCastleScene(canvas: HTMLCanvasElement) {
   }
   box(0,2.88,-12.96,9.45,5.76,.36,mortar,lab)
   const wallTiles=new THREE.InstancedMesh(cube,stone,12*(10+13*2))
+  instanceBatches.push(wallTiles)
   let tileIndex=0
   for(let row=0;row<12;row++){
     const y=.23+row*.46
@@ -1085,6 +1135,7 @@ export function createCastleScene(canvas: HTMLCanvasElement) {
       box(0,y,0,2.38,.09,.56,shelfWood,shelf)
       if(row<4) for(let i=0;i<8;i++) bottle(shelf,(i-3.5)*.264,y+.05,.045,i+row,.86+(i%3)*.12)
     }
+    instanceBatches.push(...batchStaticMeshes(shelf,true))
   }
   function labTable(z:number,width:number,depth:number){
     box(0,.85,z,width,.145,depth,shelfWood,lab)
@@ -1248,15 +1299,27 @@ export function createCastleScene(canvas: HTMLCanvasElement) {
     mountain.rotation.y=i*3
   }
 
-  const batch = new THREE.InstancedMesh(cube,stone,blocks.length)
-  blocks.forEach(([x,y,z,w,h,d],i)=>{
-    dummy.position.set(x,y,z)
-    dummy.scale.set(w,h,d)
-    dummy.updateMatrix()
-    batch.setMatrixAt(i,dummy.matrix)
-    batch.setColorAt(i,stoneTint.setScalar(.68 + .32*(.5+.5*Math.sin(i*16.31))))
+  const blockRegions=new Map<string,{block:Block,index:number}[]>()
+  blocks.forEach((block,index)=>{
+    const key=Math.floor(block[0]/8)+'/'+Math.floor(block[2]/8)
+    const region=blockRegions.get(key)
+    if(region) region.push({block,index})
+    else blockRegions.set(key,[{block,index}])
   })
-  scene.add(batch)
+  for(const region of blockRegions.values()){
+    const batch=new THREE.InstancedMesh(cube,stone,region.length)
+    region.forEach(({block:[x,y,z,w,h,d],index},slot)=>{
+      dummy.position.set(x,y,z)
+      dummy.scale.set(w,h,d)
+      dummy.updateMatrix()
+      batch.setMatrixAt(slot,dummy.matrix)
+      batch.setColorAt(slot,stoneTint.setScalar(.68+.32*(.5+.5*Math.sin(index*16.31))))
+    })
+    batch.castShadow=batch.receiveShadow=true
+    batch.computeBoundingSphere()
+    instanceBatches.push(batch)
+    scene.add(batch)
+  }
 
   const hemi = new THREE.HemisphereLight(0xb7cdfd,0x53413b,1.18)
   const key = new THREE.DirectionalLight(0xa3bff7,1.28)
@@ -1266,7 +1329,6 @@ export function createCastleScene(canvas: HTMLCanvasElement) {
   key.shadow.mapSize.set(1024,1024)
   Object.assign(key.shadow.camera,{left:-17,right:17,top:17,bottom:-17,near:.5,far:55})
   key.shadow.normalBias=.05
-  batch.castShadow = batch.receiveShadow = true
   scene.add(hemi,key,key.target)
   for (const side of [-1,1]){
     const wash=new THREE.PointLight(0xff963d,96,13,2)
@@ -1299,10 +1361,19 @@ export function createCastleScene(canvas: HTMLCanvasElement) {
     scene.add(light)
     flames.push({sprite,light,phase})
   }
+  for(const parent of [scene,lab,gallery,experienceRoom,certRoom,postRoom]){
+    instanceBatches.push(...batchStaticMeshes(parent))
+  }
   const nightSky=new THREE.Color(0x142033)
   const daySky=new THREE.Color(0x93a5b2)
   let daylight=0
   let previousTime=0
+  let certificatesRequested=false
+  const pixelScales=[1,.86,.73,.63]
+  let pixelLevel=0
+  let basePixelRatio=1
+  let slowTime=0
+  let fastTime=0
 
   return {
     resize(width:number,height:number) {
@@ -1313,8 +1384,22 @@ export function createCastleScene(canvas: HTMLCanvasElement) {
       camera.aspect=width/height
       camera.fov=camera.aspect<.8 ? 62 : 53
       camera.updateProjectionMatrix()
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio,1.5,1500/Math.max(width,height)))
+      basePixelRatio=Math.min(window.devicePixelRatio,1.5,1500/Math.max(width,height))
+      renderer.setPixelRatio(basePixelRatio*pixelScales[pixelLevel])
       renderer.setSize(width,height,false)
+    },
+    adjustRenderResolution(interval:number) {
+      // Lower drawing resolution only after a sustained missed frame budget.
+      // The room geometry, lighting, and independent HTML content keep their settings.
+      if(interval<=0) return
+      slowTime=interval>28 ? slowTime+Math.min(65,interval) : Math.max(0,slowTime-interval*3)
+      fastTime=interval<20 ? fastTime+interval : 0
+      if(slowTime>300 && pixelLevel<pixelScales.length-1) pixelLevel++
+      else if(fastTime>3200 && pixelLevel>0) pixelLevel--
+      else return
+      slowTime=0
+      fastTime=0
+      renderer.setPixelRatio(basePixelRatio*pixelScales[pixelLevel])
     },
     draw(progress:number, light:boolean, seconds:number, still:boolean, panel:HTMLElement | null, activeCredential:number, mailRequest:number) {
       const dt=Math.min(.1,Math.max(0,seconds-previousTime))
@@ -1330,6 +1415,18 @@ export function createCastleScene(canvas: HTMLCanvasElement) {
       const enter=smooth(.49,.98,progress)
       const climb=smooth(1.053,1.213,progress)
       const tour=progress*.4
+      if(tour>1.30&&!certificatesRequested){
+        certificatesRequested=true
+        const loader=new THREE.TextureLoader()
+        for(const [index,path] of ['/images/aws.jpg','/images/sap.jpg','/images/java.jpg'].entries()){
+          const artwork=loader.load(path)
+          artwork.colorSpace=THREE.SRGBColorSpace
+          textures.push(artwork)
+          certificateMaterials[index].color.set(0xffffff)
+          certificateMaterials[index].map=artwork
+          certificateMaterials[index].needsUpdate=true
+        }
+      }
       const turn=smooth(.515,.568,tour)
       const roomEntry=smooth(.596,.622,tour)
       const roomExit=smooth(.694,.723,tour)
@@ -1590,6 +1687,7 @@ export function createCastleScene(canvas: HTMLCanvasElement) {
       renderer.render(scene,camera)
     },
     dispose() {
+      instanceBatches.forEach(batch=>batch.dispose())
       geometries.forEach(geometry=>geometry.dispose())
       materials.forEach(material=>material.dispose())
       texture.dispose()

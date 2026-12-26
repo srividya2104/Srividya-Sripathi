@@ -1,6 +1,6 @@
 ﻿'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import SkillsCorridor from './SkillsCorridor'
 import ProjectStore from './ProjectStore'
 import ExperienceRoom from './ExperienceRoom'
@@ -8,6 +8,7 @@ import OwlTour from './OwlTour'
 import Approach from './Approach'
 import PotionClassroom from './PotionClassroom'
 import { brewPosition } from './potion-timeline'
+import { readTourPosition, saveTourPosition } from './tour-refresh'
 import { fromSkillsProgress, PROJECTS_START, PROJECT_STORE, SKILLS_START, TOUR_LENGTH } from './project-timeline'
 import { animate, motion, useScroll, useTransform, useSpring, useReducedMotion, useMotionValue, useMotionValueEvent } from 'framer-motion'
 
@@ -71,6 +72,18 @@ function interpolate(value, from, to) {
   return to.at(-1)
 }
 
+function tourAtScroll(top, maximum, mobileLayout) {
+  if (!mobileLayout) return maximum ? top/maximum*TOUR_LENGTH : 0
+  const {pixels,timeline}=mobileStops(mobileLayout)
+  return interpolate(top,pixels,timeline)
+}
+
+function scrollAtTour(tour, maximum, mobileLayout) {
+  if (!mobileLayout) return maximum*tour/TOUR_LENGTH
+  const {pixels,timeline}=mobileStops(mobileLayout)
+  return interpolate(tour,timeline,pixels)
+}
+
 function About({ active, opacity, mobile = false, projected = false, goTo }) {
   const reduced = useReducedMotion()
   const chapter = projected?'castle-about-title':mobile?'chapter-mobile':'chapter'
@@ -132,7 +145,7 @@ export default function Portfolio() {
   const scrollGuide = useRef(null)
   const layout = useMotionValue(null)
   const [mobile, setMobile] = useState(false)
-  useEffect(()=>{
+  useLayoutEffect(()=>{
     const track=mobileTrack.current
     function measure() {
       const start=track.firstElementChild.offsetHeight
@@ -165,12 +178,7 @@ export default function Portfolio() {
   }, [])
   function goTo(fraction, duration) {
     scrollGuide.current?.stop()
-    const mobileLayout=layout.get()
-    let top=(document.documentElement.scrollHeight-innerHeight)*fraction/TOUR_LENGTH
-    if(mobileLayout) {
-      const {pixels,timeline}=mobileStops(mobileLayout)
-      top=interpolate(fraction,timeline,pixels)
-    }
+    const top=scrollAtTour(fraction,document.documentElement.scrollHeight-innerHeight,layout.get())
     if (duration && !reduced) {
       scrollGuide.current = animate(window.scrollY, top, {
         duration, ease:'easeInOut',
@@ -190,13 +198,54 @@ export default function Portfolio() {
   const castleProgress = useTransform(tour, t => t/.40)
   const activeCredential = useMotionValue(0)
   const mailRequest = useMotionValue(0)
-  const [castleReady,setCastleReady]=useState(false)
+  const [castleReady,setCastleReady]=useState(null)
+  const legacy=castleReady===false
   const move = reduced ? 0 : 1
   useMotionValueEvent(tour, 'change', t => {
     setActive(t >= .262 && t < .46)
     setMobileAboutActive(t >= .262 && t < .46)
     setEnter(t < .036)
   })
+  const restored = useRef(false)
+  useLayoutEffect(()=>{
+    if(restored.current) return
+    restored.current=true
+    const saved=readTourPosition()
+    if(!saved) return
+    const maximum=document.documentElement.scrollHeight-innerHeight
+    const mobileLayout=layout.get()
+    const top=Math.abs(maximum-saved.maximum)<2 ? saved.top : scrollAtTour(saved.tour,maximum,mobileLayout)
+    window.scrollTo({top,behavior:'instant'})
+    const actual=window.scrollY
+    const position=tourAtScroll(actual,maximum,mobileLayout)
+    scrollY.jump(actual)
+    scrollYProgress.jump(maximum ? actual/maximum : 0)
+    mapped.jump(position)
+    smooth.jump(position)
+  },[layout,mapped,scrollY,scrollYProgress,smooth])
+  useEffect(()=>{
+    function remember() {
+      const maximum=document.documentElement.scrollHeight-innerHeight
+      const top=Math.max(0,Math.min(maximum,window.scrollY))
+      saveTourPosition(tourAtScroll(top,maximum,layout.get()),top,maximum)
+    }
+    function rememberWhenHidden() {
+      if(document.hidden) remember()
+    }
+    window.addEventListener('pagehide',remember)
+    document.addEventListener('visibilitychange',rememberWhenHidden)
+    return ()=>{
+      window.removeEventListener('pagehide',remember)
+      document.removeEventListener('visibilitychange',rememberWhenHidden)
+    }
+  },[layout])
+  useEffect(()=>{
+    if(castleReady===null) return
+    const frame=requestAnimationFrame(()=>{
+      delete document.documentElement.dataset.tourRestoring
+    })
+    return ()=>cancelAnimationFrame(frame)
+  },[castleReady])
 
   // Each half-cycle shifts weight to the other foot. Stop when scroll stops.
   const camera = useTransform(progress, t => {
@@ -228,7 +277,7 @@ export default function Portfolio() {
 
   return <div className={light ? 'day' : ''}>
   <main>
-    <motion.div className="camera absolute inset-0" style={{transform:camera}}>
+    {legacy && <motion.div className="camera absolute inset-0" style={{transform:camera}}>
       <motion.div className="hall" style={{transform:mobile?'translateY(3.68%) scale(.92)':hallCamera,'--climb':mobile?1:stairs}}>
         <img className="frame" src="/about-frame-bg.jpg" alt="" />
         {!mobile && <About active={active} opacity={aboutOpacity} goTo={goTo}/>}
@@ -244,8 +293,8 @@ export default function Portfolio() {
       <motion.div className="entry-fallback absolute inset-0 pointer-events-none" style={{'--walk':walk,'--angle':angle,'--shade':shade,'--doors':doors}}>
         <Doorway/>
       </motion.div>
-    </motion.div>
-    {mobile && <div className="mobile-about-fallback"><About active={mobileAboutActive} opacity={mobileAboutOpacity} mobile goTo={goTo}/></div>}
+    </motion.div>}
+    {legacy && mobile && <div className="mobile-about-fallback"><About active={mobileAboutActive} opacity={mobileAboutOpacity} mobile goTo={goTo}/></div>}
     <Approach progress={castleProgress} reduced={reduced} light={light} activeCredential={activeCredential}
       mailRequest={mailRequest} onReady={setCastleReady}
       classroom={<PotionClassroom tour={skillsTour} reduced={reduced} active={castleBrew}
@@ -256,11 +305,11 @@ export default function Portfolio() {
       Scroll to Enter
       <svg width="20" height="24" viewBox="0 0 20 24"><path d="M10 2v19m-6-6 6 6 6-6"/></svg>
     </motion.button>
-    <motion.div className="absolute inset-0 skills-handoff" style={{ display: skillsDisplay }}>
+    {legacy && <motion.div className="absolute inset-0" style={{ display: skillsDisplay }}>
       <SkillsCorridor tour={skillsTour} reduced={reduced} goTo={t => goTo(fromSkillsProgress(t))}/>
-    </motion.div>
-    <ProjectStore tour={tour} reduced={reduced} goTo={goTo}/>
-    <ExperienceRoom tour={tour} reduced={reduced} goTo={goTo}/>
+    </motion.div>}
+    <ProjectStore tour={tour} reduced={reduced} goTo={goTo} legacy={legacy}/>
+    <ExperienceRoom tour={tour} reduced={reduced} goTo={goTo} legacy={legacy}/>
     <OwlTour tour={tour} reduced={reduced} goTo={goTo} activeCredential={activeCredential}
       castleReady={castleReady} mailRequest={mailRequest}/>
   </main>

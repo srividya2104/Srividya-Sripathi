@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { motion, useTransform, type MotionValue } from 'framer-motion'
-import { createCastleScene } from './castle-scene'
+type CastleScene = ReturnType<typeof import('./castle-scene').createCastleScene>
 
 type ApproachProps = {
   progress: MotionValue<number>
@@ -33,41 +33,48 @@ export default function Approach({ progress, reduced, light, children, classroom
 
   useEffect(() => {
     const element = canvas.current
-    if (!element || reduced) return
-
-    let castle: ReturnType<typeof createCastleScene>
-    try {
-      castle = createCastleScene(element)
-    } catch {
-      // The entrance still works on devices with WebGL disabled.
+    if (!element || reduced) {
+      setReady(false)
+      onReady(false)
       return
     }
 
+    let disposed = false
+    let castle: CastleScene | undefined
     let frame: number | undefined
     let contextAvailable = true
+    let width = 0
+    let height = 0
+    let previousFrame = 0
     function draw(seconds: number) {
-      const position = progress.get()
-      castle.draw(position, theme.current, seconds, false, panel.current, activeCredential.get(), mailRequest.get())
+      castle?.draw(progress.get(), theme.current, seconds, false, panel.current, activeCredential.get(), mailRequest.get())
     }
     function render(now: number) {
       frame = undefined
-      draw(now / 1000)
-      if (!reduced && !document.hidden) frame = requestAnimationFrame(render)
+      if (!contextAvailable || document.hidden || disposed) return
+      if(previousFrame) castle?.adjustRenderResolution(now-previousFrame)
+      draw(now/1000)
+      previousFrame=now
+      frame = requestAnimationFrame(render)
     }
     function wake() {
-      if (contextAvailable && frame === undefined && !document.hidden) {
+      if (castle && contextAvailable && frame === undefined && !document.hidden && !disposed) {
         frame = requestAnimationFrame(render)
       }
     }
     function resize() {
       const { clientWidth, clientHeight } = element!
-      if (!contextAvailable || !clientWidth || !clientHeight) return
-      castle.resize(clientWidth,clientHeight)
-      draw(performance.now() / 1000)
+      if (!castle || !contextAvailable || !clientWidth || !clientHeight) return
+      if (width===clientWidth && height===clientHeight) return
+      width=clientWidth
+      height=clientHeight
+      castle.resize(width,height)
+      wake()
     }
     function contextLost(event: Event) {
       event.preventDefault()
       contextAvailable = false
+      previousFrame = 0
       if (frame !== undefined) cancelAnimationFrame(frame)
       frame = undefined
       setReady(false)
@@ -75,34 +82,57 @@ export default function Approach({ progress, reduced, light, children, classroom
     }
     function contextRestored() {
       contextAvailable = true
+      width=height=0
       resize()
       setReady(true)
       onReady(true)
       wake()
+    }
+    function visibilityChanged() {
+      previousFrame=0
+      if(document.hidden){
+        if(frame!==undefined) cancelAnimationFrame(frame)
+        frame=undefined
+      }else wake()
     }
 
     const observer = new ResizeObserver(resize)
     observer.observe(element)
     element.addEventListener('webglcontextlost',contextLost)
     element.addEventListener('webglcontextrestored',contextRestored)
-    document.addEventListener('visibilitychange',wake)
+    document.addEventListener('visibilitychange',visibilityChanged)
     const unsubscribe = progress.on('change',wake)
     refresh.current = wake
-    resize()
-    setReady(true)
-    onReady(true)
-    wake()
+    async function start() {
+      try {
+        const { createCastleScene } = await import('./castle-scene')
+        if (disposed) return
+        castle=createCastleScene(element!)
+        resize()
+        draw(performance.now()/1000)
+        setReady(true)
+        onReady(true)
+      } catch {
+        if (!disposed) {
+          castle?.dispose()
+          castle=undefined
+          if(frame!==undefined) cancelAnimationFrame(frame)
+          frame=undefined
+          onReady(false)
+        }
+      }
+    }
+    start()
     return () => {
+      disposed = true
       if (frame !== undefined) cancelAnimationFrame(frame)
       element.removeEventListener('webglcontextlost',contextLost)
       element.removeEventListener('webglcontextrestored',contextRestored)
-      document.removeEventListener('visibilitychange',wake)
+      document.removeEventListener('visibilitychange',visibilityChanged)
       observer.disconnect()
       unsubscribe()
       refresh.current = null
-      castle.dispose()
-      setReady(false)
-      onReady(false)
+      castle?.dispose()
     }
   }, [progress,reduced,activeCredential,mailRequest,onReady])
 

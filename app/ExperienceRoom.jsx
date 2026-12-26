@@ -104,7 +104,7 @@ function Parchment({ goTo }) {
   </section>
 }
 
-export default function ExperienceRoom({ tour, reduced, goTo }) {
+export default function ExperienceRoom({ tour, reduced, goTo, legacy }) {
   const [reading, setReading] = useState(() => tour.get() >= roomStop && tour.get() < leave)
   useMotionValueEvent(tour, 'change', value => setReading(value >= roomStop && value < leave))
 
@@ -126,6 +126,7 @@ export default function ExperienceRoom({ tour, reduced, goTo }) {
   const roomDepth = useTransform(crossing, walk => reduced ? 'none' : `translateZ(${-105 + 105 * walk}px)`)
 
   return <motion.div className="experience-tour" style={{ display:visible }}>
+    {legacy && <>
     <motion.div className="experience-shot experience-approach" style={{
       visibility: approach, '--approach-coverage': portraitCoverage,
     }}>
@@ -146,6 +147,7 @@ export default function ExperienceRoom({ tour, reduced, goTo }) {
       <TourDoor id="experience" image={doorway} label="III · Experience doorway"
         shape={doorwayShape} angle={angle} depth={depth} />
     </motion.div>
+    </>}
     {reading && <Parchment goTo={goTo} />}
   </motion.div>
 }

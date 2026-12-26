@@ -192,15 +192,16 @@ export default function OwlTour({ tour, reduced, goTo, activeCredential, castleR
   const still = useTransform(tour, t => t < post.landing ? certDoor : t < post.inside ? contactDoor : postOffice)
   const officeLight = useTransform(tour, t => 1 + .23 * ease(t, post.openEnd, post.inside))
   const castleCredentials = useTransform(tour,t=>ease(t,1.429,1.437)*(1-ease(t,1.515,1.527)))
+  const content=showCredentials && <Credentials {...{tour,reduced,goTo,ready,activeCredential}} />
 
   return <motion.div className="owl-tour" style={{
     display:visibility,'--castle-credentials':castleCredentials,
   }}>
-    <OwlPortal tour={tour} reduced={reduced} stage={cert} door={certDoor} image="/images/certifications-gallery.jpg"
+    {castleReady===false ? <OwlPortal tour={tour} reduced={reduced} stage={cert} door={certDoor} image="/images/certifications-gallery.jpg"
       id="certifications" shape={certShape} label="IV · Certifications doorway">
-      {showCredentials && <Credentials {...{tour,reduced,goTo,ready,activeCredential}} />}
-    </OwlPortal>
-    {!castleReady && <motion.div className="owl-passage" style={{ visibility:passage, '--owl-office-light':officeLight }}>
+      {content}
+    </OwlPortal> : castleReady && content}
+    {castleReady===false && <motion.div className="owl-passage" style={{ visibility:passage, '--owl-office-light':officeLight }}>
       {reduced ? <motion.img src={still} alt="The corridor and the Owl Post" /> :
         <ScrollFilm time={walkTime} source="/images/certifications-to-contact.mp4" poster={certDoor}
           onFrame={time => setOfficeDecoded(time >= officeFrameTime)}

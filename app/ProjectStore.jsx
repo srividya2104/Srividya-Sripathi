@@ -140,7 +140,7 @@ function ProjectCarousel({ index, tour, reduced }) {
   </div>
 }
 
-export default function ProjectStore({ tour, reduced, goTo }) {
+export default function ProjectStore({ tour, reduced, goTo, legacy }) {
   const [index, setIndex] = useState(() => activeProject(tour.get()))
   const [inside, setInside] = useState(false)
   const [returning, setReturning] = useState(() => tour.get() >= retreat)
@@ -167,6 +167,7 @@ export default function ProjectStore({ tour, reduced, goTo }) {
   const roomDepth = useTransform(crossing, t => reduced ? 'none' : `translateZ(${-118 + 118 * t}px)`)
   const next = index + 1
   return <motion.div className="project-tour" style={{ display }}>
+    {legacy && <>
     <motion.div className="project-approach" style={{ display: approachDisplay }}>
       <ScrollFilm time={approachTime} source="/images/skills-to-projects.mp4"
         poster="/images/skills-landing-door.jpg" alt="Turning right from Skills to the adjacent Projects door" reduced={reduced} />
@@ -185,6 +186,7 @@ export default function ProjectStore({ tour, reduced, goTo }) {
       <TourDoor id="projects" image={returning ? returnDoorway : doorway} label="II · Projects doorway"
         shape={returning ? returnDoorwayShape : doorwayShape} angle={angle} depth={depth} />
     </motion.div>
+    </>}
     {inside && <section className="project-store" aria-labelledby="project-store-heading">
       <header><h2 id="project-store-heading">The Room of Requirement</h2><p>Featured Projects</p></header>
       <div className="project-candles" aria-hidden="true">

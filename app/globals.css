@@ -10,6 +10,17 @@
 html,body { overflow-x:hidden }
 body { height:3689vh; color:#ffedc8; font-family:Georgia,serif }
 main { position:fixed; inset:0; overflow:hidden; perspective:1200px; background:#060912 }
+.tour-restoring { display:none }
+html[data-tour-restoring] main { visibility:hidden }
+html[data-tour-restoring] .tour-restoring {
+  position:fixed; inset:0; display:grid; place-content:center; justify-items:center; gap:16px;
+  background:#060912; color:#ffe2a8; z-index:10; text-align:center; padding:20px;
+}
+.tour-restoring-art {
+  width:min(260px, 72vw, 48svh);
+  aspect-ratio:3 / 2;
+  background:url("/images/tour-restoring.webp") center / contain no-repeat;
+}
 .hall,.doors,.frame,.dark,.light { position:absolute; inset:0; width:100%; height:100% }
 .dark,.light { object-fit:cover }
 .light { opacity:0; transition:opacity .85s }
@@ -239,10 +250,8 @@ svg { fill:none; stroke:currentColor; stroke-width:1.5; stroke-linecap:round; st
 .day .castle-name { filter:drop-shadow(0 2px 0 #573009) drop-shadow(0 3px 2px #301c107f) }
 
 .approach { background:transparent }
-main:has(.projected) .hall,main:has(.projected) .mobile-about-fallback { visibility:hidden }
-main:has(.projected) .skills-handoff { display:none!important }
 main:has(.projected) .project-tour { background:transparent; pointer-events:none }
-main:has(.projected) .project-tour :is(.project-approach,.project-landing,.project-interior,.project-threshold,.project-wand-body,.project-wand-trail,.project-candles) {
+main:has(.projected) .project-tour :is(.project-wand-body,.project-wand-trail,.project-candles) {
   display:none!important;
 }
 main:has(.projected) .project-wand {
@@ -253,7 +262,7 @@ main:has(.projected) .project-thunder circle { opacity:.24 }
   main:has(.projected) .project-wand { bottom:29%; width:100vw }
 }
 main:has(.projected) :is(.experience-tour,.owl-tour) { background:transparent; pointer-events:none }
-main:has(.projected) :is(.experience-shot,.experience-interior,.experience-gate,.experience-quill,.owl-interior,.owl-gate) {
+main:has(.projected) .experience-quill {
   display:none!important;
 }
 main:has(.projected) .experience-content :is(.experience-parchment,button) { pointer-events:auto }
@@ -273,8 +282,6 @@ main:has(.projected) .credential-owl { opacity:0 }
 }
 .castle-potions { position:absolute; inset:0 }
 .castle-potions .potion-vapor { display:none }
-.projected img,main:has(.projected) .entry-fallback { display:none }
-.projected .castle-about-panel img { display:block }
 .castle-about-panel {
   position:absolute; inset:0 auto auto 0; transform-origin:top left;
   background:radial-gradient(ellipse at top,#182337,#090e19 70%);
